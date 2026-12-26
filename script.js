@@ -1889,6 +1889,8 @@ function engancharEventos() {
   document.addEventListener('pointermove', moverArrastre);
   document.addEventListener('pointerup', soltarArrastre);
   document.addEventListener('pointercancel', cancelarArrastre);
+  // Mantener pulsado un lomo en Reordenar no abre el menú del móvil (Copiar, Seleccionar todo)
+  document.addEventListener('contextmenu', e => { if (e.target.closest('.baldas-act.reordenando')) e.preventDefault(); });
 
   // Delegación: todo lo que se pinta dinámicamente
   document.addEventListener('click', e => {

@@ -599,6 +599,8 @@ details > label { margin-bottom: 8px; }
 }
 .reordenar-cab { display: flex; justify-content: flex-end; margin: -4px 0 6px; }
 .baldas-act.reordenando .lomo { touch-action: none; cursor: grab; }
+/* Sin esto, mantener pulsado selecciona el texto del lomo y no deja arrastrar */
+.baldas-act.reordenando, .baldas-act.reordenando * { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .lomo { position: relative; }
 .lomo.hueco { opacity: .25; }
 .lomo.fantasma {
