@@ -1585,15 +1585,86 @@ async function operarFoto(clave, blob, borrar) {
   });
 }
 
-// Reduce la foto a 300 px de ancho en JPEG: pesa poco y sobra para un lomo
-async function reducirFoto(archivo) {
+// Recorta (si hay recorte) y reduce la foto a 300 px de ancho en JPEG: pesa poco y sobra para un lomo
+async function reducirFoto(archivo, rec) {
   const img = await createImageBitmap(archivo);
-  const escala = Math.min(1, 300 / img.width);
+  const sx = rec ? rec.x : 0, sy = rec ? rec.y : 0;
+  const sw = rec ? rec.w : img.width, sh = rec ? rec.h : img.height;
+  const escala = Math.min(1, 300 / sw);
   const c = document.createElement('canvas');
-  c.width = Math.round(img.width * escala);
-  c.height = Math.round(img.height * escala);
-  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  c.width = Math.round(sw * escala);
+  c.height = Math.round(sh * escala);
+  c.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
   return new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.8));
+}
+
+// Muestra la foto con un rectángulo que el usuario mueve y ajusta por las esquinas.
+// Devuelve el recorte en píxeles de la imagen original, o null si cancela.
+function pedirRecorte(archivo) {
+  return new Promise(resolver => {
+    const url = URL.createObjectURL(archivo);
+    abrirModal(`
+      <div class="recorte">
+        <p class="sub">Encuadra el canto del libro dentro del rectángulo.</p>
+        <div class="recorte-zona">
+          <img id="recImg" src="${url}" alt="">
+          <div id="recCaja" class="recorte-caja"><i class="esq" data-esq="nw"></i><i class="esq" data-esq="se"></i></div>
+        </div>
+        <div class="acciones">
+          <button class="btn secundario" id="recNo">Cancelar</button>
+          <button class="btn" id="recSi">Recortar</button>
+        </div>
+      </div>`);
+    const img = $('#recImg'), caja = $('#recCaja');
+    const caja0 = { x: 0, y: 0, w: 0, h: 0 };
+    let op = null;
+
+    const pintar = () => {
+      caja.style.left = caja0.x + 'px';
+      caja.style.top = caja0.y + 'px';
+      caja.style.width = caja0.w + 'px';
+      caja.style.height = caja0.h + 'px';
+    };
+    const iniciar = () => {
+      const W = img.clientWidth, H = img.clientHeight;
+      Object.assign(caja0, { x: W * 0.2, y: H * 0.1, w: W * 0.6, h: H * 0.8 });
+      pintar();
+    };
+    if (img.complete && img.naturalWidth) iniciar(); else img.onload = iniciar;
+
+    caja.onpointerdown = e => {
+      op = { esq: e.target.dataset.esq || '', x0: e.clientX, y0: e.clientY, ini: { ...caja0 } };
+      caja.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    };
+    caja.onpointermove = e => {
+      if (!op) return;
+      const W = img.clientWidth, H = img.clientHeight, min = 40;
+      const dx = e.clientX - op.x0, dy = e.clientY - op.y0, i = op.ini;
+      if (!op.esq) {                                   // mover el rectángulo entero
+        caja0.x = Math.min(Math.max(0, i.x + dx), W - i.w);
+        caja0.y = Math.min(Math.max(0, i.y + dy), H - i.h);
+      } else if (op.esq === 'se') {                    // esquina inferior derecha
+        caja0.w = Math.min(Math.max(min, i.w + dx), W - i.x);
+        caja0.h = Math.min(Math.max(min, i.h + dy), H - i.y);
+      } else {                                         // esquina superior izquierda
+        const x = Math.min(Math.max(0, i.x + dx), i.x + i.w - min);
+        const y = Math.min(Math.max(0, i.y + dy), i.y + i.h - min);
+        caja0.x = x; caja0.y = y;
+        caja0.w = i.x + i.w - x; caja0.h = i.y + i.h - y;
+      }
+      pintar();
+    };
+    const soltar = () => { op = null; };
+    caja.onpointerup = soltar;
+    caja.onpointercancel = soltar;
+
+    $('#recNo').onclick = () => resolver(null);
+    $('#recSi').onclick = () => {
+      const escala = img.naturalWidth / img.clientWidth;
+      resolver({ x: caja0.x * escala, y: caja0.y * escala, w: caja0.w * escala, h: caja0.h * escala });
+    };
+  });
 }
 
 async function urlFoto(id) {
@@ -1613,16 +1684,19 @@ function elegirFotoLomo(id) {
   entrada.capture = 'environment';
   entrada.onchange = async () => {
     if (!entrada.files[0]) return;
+    const archivo = entrada.files[0];
+    const rec = await pedirRecorte(archivo);
+    if (!rec) { abrirDetalle(id); return; }      // cancelado: vuelve a la ficha
     try {
-      const blob = await reducirFoto(entrada.files[0]);
+      const blob = await reducirFoto(archivo, rec);
       await operarFoto(claveFoto(id), blob);
       const vieja = fotosURL.get(claveFoto(id));
       if (vieja) URL.revokeObjectURL(vieja);
       fotosURL.delete(claveFoto(id));
       toast('📷 Foto del lomo guardada');
-      if (modalAbierto) cargarFotoFicha(id);
       renderActividad();
     } catch (e) { toast('No se pudo guardar la foto'); }
+    abrirDetalle(id);
   };
   entrada.click();
 }
