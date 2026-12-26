@@ -1668,7 +1668,61 @@ const nombresBaldas = () => leerLS(lsDatos('nombres_baldas'), []);
 function lomoHTML(l) {
   const p = Number(l.paginas);
   const ancho = p ? Math.round(Math.min(46, Math.max(20, p / 22))) : 26;
-  return `<button class="lomo" data-libro="${esc(l.id)}" style="--h:${tono(l.titulo)};width:${ancho}px" aria-label="${esc(l.titulo)}"><span>${esc(l.titulo)}</span></button>`;
+  return `<button class="lomo" data-libro="${esc(l.id)}" title="${esc(l.titulo)}" style="--h:${tono(l.titulo)};width:${ancho}px" aria-label="${esc(l.titulo)}"><span>${esc(l.titulo)}</span></button>`;
+}
+
+// Burbuja con el título completo: aparece al mantener pulsado un lomo (fuera del modo Reordenar)
+let pulsacion = null;       // { el, x, y, timer, largo }
+let suprimirClick = false;  // tras una pulsación larga, el toque que suelta no abre la ficha
+let burbuja = null;
+
+function mostrarBurbuja(el) {
+  if (!burbuja) {
+    burbuja = document.createElement('div');
+    burbuja.className = 'burbuja-lomo';
+    document.body.appendChild(burbuja);
+  }
+  burbuja.textContent = el.getAttribute('aria-label');
+  const r = el.getBoundingClientRect();
+  burbuja.style.left = (r.left + r.width / 2) + 'px';
+  burbuja.style.top = (r.top - 8) + 'px';
+  burbuja.classList.add('visible');
+}
+
+function ocultarBurbuja() {
+  if (burbuja) burbuja.classList.remove('visible');
+}
+
+function iniciarPulsacion(e) {
+  ocultarBurbuja();
+  suprimirClick = false;
+  const el = e.target.closest('.balda-act .lomo');
+  if (!el || reordenandoBaldas || e.button > 0) return;
+  pulsacion = { el, x: e.clientX, y: e.clientY, largo: false, timer: null };
+  pulsacion.timer = setTimeout(() => {
+    pulsacion.largo = true;
+    mostrarBurbuja(el);
+  }, 500);
+}
+
+function moverPulsacion(e) {
+  if (!pulsacion || pulsacion.largo) return;
+  if (Math.hypot(e.clientX - pulsacion.x, e.clientY - pulsacion.y) > 8) cancelarPulsacion();
+}
+
+function cancelarPulsacion() {
+  if (pulsacion) clearTimeout(pulsacion.timer);
+  pulsacion = null;
+}
+
+function soltarPulsacion() {
+  if (!pulsacion) return;
+  const largo = pulsacion.largo;
+  cancelarPulsacion();
+  if (largo) {
+    suprimirClick = true;
+    setTimeout(ocultarBurbuja, 1500);
+  }
 }
 
 // Tono de madera de cada estantería: la 1 marrón, luego se repiten
@@ -2019,11 +2073,16 @@ function engancharEventos() {
   document.addEventListener('pointermove', moverArrastre);
   document.addEventListener('pointerup', soltarArrastre);
   document.addEventListener('pointercancel', cancelarArrastre);
+  document.addEventListener('pointerdown', iniciarPulsacion);
+  document.addEventListener('pointermove', moverPulsacion);
+  document.addEventListener('pointerup', soltarPulsacion);
+  document.addEventListener('pointercancel', cancelarPulsacion);
   // Mantener pulsado un lomo en Reordenar no abre el menú del móvil (Copiar, Seleccionar todo)
   document.addEventListener('contextmenu', e => { if (e.target.closest('.baldas-act.reordenando')) e.preventDefault(); });
 
   // Delegación: todo lo que se pinta dinámicamente
   document.addEventListener('click', e => {
+    if (suprimirClick) { suprimirClick = false; return; }   // venía de una pulsación larga
     const t = e.target.closest('[data-libro],[data-resultado],[data-cerrar],[data-ir],[data-manual],[data-abrir-saga],[data-buscar-saga],[data-borrar-libro],[data-borrar-saga],[data-editar-saga],[data-crear-de-saga],[data-sumar-paginas],[data-terminar],[data-poner-ubicacion],[data-nueva-saga],[data-quiero-tomo],[data-reanudar],[data-quitar-valoracion],[data-reordenar],[data-foto-lomo],[data-quitar-foto],.segmentado[data-campo] button,.estrellas button');
     if (!t) return;
     const ds = t.dataset;
