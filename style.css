@@ -576,6 +576,41 @@ details > label { margin-bottom: 8px; }
 .fila-reparto .barra { grid-column: 1 / -1; height: 5px; }
 .fila-reparto small { color: var(--tx-3); font-size: 11px; }
 
+/* Baldas de la pantalla Actividad: lomos sobre una tabla de madera */
+.baldas-act { display: flex; flex-direction: column; gap: 14px; }
+.balda-nombre { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; margin-bottom: 4px; }
+.balda-nombre b { font-variant-numeric: tabular-nums; color: var(--tx-2); font-weight: 600; }
+.balda-act .lomos {
+  display: flex; align-items: flex-end; gap: 2px; height: 128px; padding: 0 8px;
+  overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin;
+  background: linear-gradient(180deg, rgba(0, 0, 0, .25), rgba(0, 0, 0, .05));
+  border-radius: 6px 6px 0 0;
+}
+.lomo {
+  flex: 0 0 auto; height: 100%; padding: 6px 2px; border: 0; border-radius: 2px 2px 0 0;
+  background: linear-gradient(90deg, hsl(var(--h) 30% 30%), hsl(var(--h) 36% 42%), hsl(var(--h) 30% 30%));
+  box-shadow: inset 0 -6px 0 rgba(0, 0, 0, .25);
+  display: flex; justify-content: center; cursor: pointer; min-width: 0;
+}
+.lomo span {
+  writing-mode: vertical-rl; font-family: var(--serif); font-size: 11px; font-weight: 600;
+  color: rgba(255, 255, 255, .9); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  max-height: 100%;
+}
+.reordenar-cab { display: flex; justify-content: flex-end; margin: -4px 0 6px; }
+.baldas-act.reordenando .lomo { touch-action: none; cursor: grab; }
+.lomo { position: relative; }
+.lomo.hueco { opacity: .25; }
+.lomo.fantasma {
+  position: fixed; z-index: 50; margin: 0; pointer-events: none; cursor: grabbing;
+  opacity: .92; box-shadow: 0 12px 20px rgba(0, 0, 0, .55);
+}
+.balda-act .tabla {
+  height: 12px; border-radius: 0 0 3px 3px;
+  background: linear-gradient(180deg, #8a5f36, #5e3e20);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, .35);
+}
+
 /* Interruptor (Mostrar mi reto a los demás) */
 #bloqueVisible { margin-top: 14px; }
 #bloqueVisible .sub { margin: 4px 0 0 50px; }

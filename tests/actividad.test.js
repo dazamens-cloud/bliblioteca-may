@@ -34,15 +34,28 @@ test('autorMasLeido: el que más leídos tiene; empate por orden alfabético', (
   assert.equal(A.autorMasLeido([]), null);
 });
 
-test('reparto: libros en casa por balda, sin ubicación aparte y prestados fuera', () => {
-  assert.deepEqual(A.reparto(libros), {
-    ubicaciones: [
-      { nombre: 'Salón · balda 2', n: 3 },
-      { nombre: 'Dormitorio', n: 1 },
-      { nombre: 'Sin ubicación', n: 1 }
-    ],
-    prestados: 1
-  });
+test('estantes: libros en casa por balda, sin ubicación aparte y prestados fuera', () => {
+  const e = A.estantes(libros);
+  assert.deepEqual(e.map(s => [s.nombre, s.libros.length]), [
+    ['Salón · balda 2', 3],
+    ['Dormitorio', 1],
+    ['Sin ubicación', 1]
+  ]);
+});
+
+test('estantes: las baldas vacías guardadas aparecen, con 0 libros y al final', () => {
+  assert.deepEqual(A.estantes(libros, ['Garaje', 'Dormitorio', 'Sin ubicación']).map(s => [s.nombre, s.libros.length]), [
+    ['Salón · balda 2', 3],
+    ['Dormitorio', 1],
+    ['Sin ubicación', 1],
+    ['Garaje', 0]
+  ]);
+});
+
+test('ordenarBalda: primero el orden guardado, lo nuevo al final en su orden', () => {
+  const a = { id: 'a' }, b = { id: 'b' }, c = { id: 'c' }, d = { id: 'd' };
+  assert.deepEqual(A.ordenarBalda([a, b, c, d], ['c', 'a', 'ya-no-existe']).map(l => l.id), ['c', 'a', 'b', 'd']);
+  assert.deepEqual(A.ordenarBalda([a, b], undefined).map(l => l.id), ['a', 'b']);
 });
 
 test('ritmo: por detrás, justo y cumplido (26 de septiembre de 2026)', () => {

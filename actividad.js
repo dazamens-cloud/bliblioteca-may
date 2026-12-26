@@ -37,19 +37,32 @@ function autorMasLeido(libros) {
   return orden.length ? { autor: orden[0], n: cuenta[orden[0]] } : null;
 }
 
-// Libros que tienes, por balda. Los prestados van aparte: no están en su balda.
-function reparto(libros) {
-  const cuenta = {};
-  let prestados = 0;
-  libros.filter(l => l.tengo).forEach(l => {
-    if (l.prestado_a) { prestados++; return; }
-    const u = String(l.ubicacion || '').trim() || 'Sin ubicación';
-    cuenta[u] = (cuenta[u] || 0) + 1;
+// Los libros de una balda en el orden que dejó el usuario (orden = ids). Los que no tienen
+// sitio guardado van al final, en su orden de siempre.
+function ordenarPor(items, clave, orden) {
+  const pos = new Map((orden || []).map((k, i) => [k, i]));
+  const peso = x => pos.has(clave(x)) ? pos.get(clave(x)) : Infinity;
+  return [...items].sort((a, b) => {
+    const pa = peso(a), pb = peso(b);
+    return pa === pb ? 0 : pa < pb ? -1 : 1;
   });
-  const ubicaciones = Object.keys(cuenta)
-    .map(nombre => ({ nombre, n: cuenta[nombre] }))
-    .sort((a, b) => b.n - a.n || (a.nombre === 'Sin ubicación') - (b.nombre === 'Sin ubicación') || a.nombre.localeCompare(b.nombre, 'es'));
-  return { ubicaciones, prestados };
+}
+
+function ordenarBalda(libros, orden) { return ordenarPor(libros, l => l.id, orden); }
+
+
+// Libros que tienes, agrupados por balda (con sus libros). Los prestados no están en su balda.
+// "extra" son baldas guardadas aunque estén vacías (las que vacías a mano).
+function estantes(libros, extra = []) {
+  const grupos = {};
+  extra.forEach(n => { if (n && n !== 'Sin ubicación') grupos[n] = []; });
+  libros.filter(l => l.tengo && !l.prestado_a).forEach(l => {
+    const u = String(l.ubicacion || '').trim() || 'Sin ubicación';
+    (grupos[u] = grupos[u] || []).push(l);
+  });
+  return Object.keys(grupos)
+    .map(nombre => ({ nombre, libros: grupos[nombre] }))
+    .sort((a, b) => b.libros.length - a.libros.length || (a.nombre === 'Sin ubicación') - (b.nombre === 'Sin ubicación') || a.nombre.localeCompare(b.nombre, 'es'));
 }
 
 // Ritmo del reto: cuántos libros "tocaría" llevar hoy para llegar a la meta
@@ -80,5 +93,5 @@ function textoRitmo(r) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { MESES_CORTOS, esDelAnio, leidosDelAnio, porMes, paginasDelAnio, autorMasLeido, reparto, ritmo, textoRitmo };
+  module.exports = { MESES_CORTOS, esDelAnio, leidosDelAnio, porMes, paginasDelAnio, autorMasLeido, estantes, ordenarBalda, ritmo, textoRitmo };
 }

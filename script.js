@@ -1552,9 +1552,97 @@ function abrirPreview(d, aviso) {
 
 // ── ACTIVIDAD ───────────────────────────────
 
-function filaReparto(nombre, n, max) {
-  return `<div class="fila-reparto"><span>${esc(nombre)}</span><b>${n}</b>
-    <div class="barra"><div style="width:${Math.round(n / max * 100)}%"></div></div></div>`;
+// Reordenar lomos arrastrándolos (solo mientras está activado el modo "Reordenar")
+let reordenandoBaldas = false;
+let arrastre = null;   // { el, id, x0, y0, pid, activo }
+
+// Orden manual de cada balda, solo en este dispositivo: { "Salón · balda 2": [ids] }
+const ordenBaldas = () => leerLS(lsDatos('baldas'), {});
+// Nombres de las baldas que se han vaciado (siguen existiendo aunque no tengan libros)
+const nombresBaldas = () => leerLS(lsDatos('nombres_baldas'), []);
+
+// Un lomo en la balda: ancho según las páginas, color según el título
+function lomoHTML(l) {
+  const p = Number(l.paginas);
+  const ancho = p ? Math.round(Math.min(46, Math.max(20, p / 22))) : 26;
+  return `<button class="lomo" data-libro="${esc(l.id)}" style="--h:${tono(l.titulo)};width:${ancho}px" aria-label="${esc(l.titulo)}"><span>${esc(l.titulo)}</span></button>`;
+}
+
+// Lomos ordenados por el usuario. Arrastrar dentro de una balda cambia el orden (solo aquí);
+// soltarlo en otra balda cambia su ubicación de verdad, que sí se sincroniza.
+function iniciarArrastre(e) {
+  const el = e.target.closest('.baldas-act.reordenando .lomo');
+  if (!el || e.button > 0) return;
+  arrastre = { el, id: el.dataset.libro, x0: e.clientX, y0: e.clientY, pid: e.pointerId, activo: false };
+}
+
+// Mientras se arrastra, el lomo que se mueve es una copia flotante en <body>: así no
+// queda recortada por la balda (que tiene scroll) ni crea barras de desplazamiento.
+// El original se queda en su hueco.
+function moverArrastre(e) {
+  if (!arrastre || e.pointerId !== arrastre.pid) return;
+  const dx = e.clientX - arrastre.x0, dy = e.clientY - arrastre.y0;
+  if (!arrastre.activo) {
+    if (Math.hypot(dx, dy) < 6) return;      // un toque corto no es arrastre
+    arrastre.activo = true;
+    const r = arrastre.el.getBoundingClientRect();
+    const fantasma = arrastre.el.cloneNode(true);
+    fantasma.classList.add('fantasma');
+    fantasma.style.left = r.left + 'px';
+    fantasma.style.top = r.top + 'px';
+    fantasma.style.width = r.width + 'px';
+    fantasma.style.height = r.height + 'px';
+    document.body.appendChild(fantasma);
+    arrastre.fantasma = fantasma;
+    arrastre.el.classList.add('hueco');
+  }
+  arrastre.fantasma.style.transform = `translate(${dx}px, ${dy}px)`;
+}
+
+function quitarFantasma(a) {
+  if (a.fantasma) a.fantasma.remove();
+  a.el.classList.remove('hueco');
+}
+
+function soltarArrastre(e) {
+  if (!arrastre || e.pointerId !== arrastre.pid) return;
+  const a = arrastre;
+  arrastre = null;
+  quitarFantasma(a);
+  if (!a.activo) return;
+
+  const bajo = document.elementFromPoint(e.clientX, e.clientY);
+  const destinoEl = bajo && bajo.closest('.balda-act .lomos');
+  if (!destinoEl) return;                      // soltado fuera de una balda: vuelve a su sitio
+
+  const origenEl = a.el.closest('.lomos');
+  const otros = [...destinoEl.querySelectorAll('.lomo')].filter(x => x !== a.el);
+  let indice = otros.findIndex(x => { const r = x.getBoundingClientRect(); return e.clientX < r.left + r.width / 2; });
+  if (indice < 0) indice = otros.length;
+  const idsDestino = otros.map(x => x.dataset.libro);
+  idsDestino.splice(indice, 0, a.id);
+
+  const mapa = ordenBaldas();
+  const nombreDestino = destinoEl.dataset.balda;
+  const nombreOrigen = origenEl.dataset.balda;
+  mapa[nombreDestino] = idsDestino;
+  const guardados = new Set(nombresBaldas());
+  if (nombreDestino !== 'Sin ubicación') guardados.add(nombreDestino);
+  if (destinoEl !== origenEl) {
+    mapa[nombreOrigen] = [...origenEl.querySelectorAll('.lomo')].map(x => x.dataset.libro).filter(x => x !== a.id);
+    // La balda de origen se queda aunque se vacíe (si tenía más libros, ya existe)
+    if (nombreOrigen !== 'Sin ubicación') guardados.add(nombreOrigen);
+    cambiarCampo(a.id, 'ubicacion', nombreDestino === 'Sin ubicación' ? '' : nombreDestino);
+  }
+  guardarLS(lsDatos('baldas'), mapa);
+  guardarLS(lsDatos('nombres_baldas'), [...guardados]);
+  renderActividad();
+}
+
+
+function cancelarArrastre() {
+  if (arrastre) quitarFantasma(arrastre);
+  arrastre = null;
 }
 
 function renderActividad() {
@@ -1568,8 +1656,10 @@ function renderActividad() {
   const completas = sagas.filter(s => progresoSaga(s).faltanTener === 0).length;
   const meses = porMes(libros, anio);
   const maxMes = Math.max(1, ...meses);
-  const rep = reparto(libros);
-  const maxRep = Math.max(1, rep.prestados, ...rep.ubicaciones.map(u => u.n));
+  const orden = ordenBaldas();
+  const baldas = estantes(libros, nombresBaldas())
+    .map(s => ({ ...s, libros: ordenarBalda(s.libros, orden[s.nombre]) }));
+  const prestados = libros.filter(l => l.tengo && l.prestado_a).length;
   const nombre = config.perfil ? nombrePerfil(config.perfil) : 'Tu biblioteca';
 
   let cuerpoReto;
@@ -1627,9 +1717,14 @@ function renderActividad() {
 
     <section class="bloque-act">
       <div class="titulo-seccion"><h2>Dónde están tus libros</h2><span>${enCasa} en casa</span></div>
-      ${rep.ubicaciones.length || rep.prestados ? `<div class="reparto">
-        ${rep.ubicaciones.map(u => filaReparto(u.nombre, u.n, maxRep)).join('')}
-        ${rep.prestados ? filaReparto('Prestados', rep.prestados, maxRep) : ''}
+      ${baldas.length ? `<div class="reordenar-cab"><button class="btn-link" data-reordenar>${reordenandoBaldas ? 'Listo' : 'Reordenar'}</button></div>` : ''}
+      ${baldas.length || prestados ? `<div class="baldas-act${reordenandoBaldas ? ' reordenando' : ''}">
+        ${baldas.map(s => `<div class="balda-act">
+          <div class="balda-nombre"><span>${esc(s.nombre)}</span><b>${s.libros.length}</b></div>
+          <div class="lomos" data-balda="${esc(s.nombre)}">${s.libros.map(lomoHTML).join('')}</div>
+          <div class="tabla"></div>
+        </div>`).join('')}
+        ${prestados ? `<p class="sub">Prestados fuera: ${prestados}</p>` : ''}
       </div>` : '<p class="sub">Cuando añadas libros con su balda, aquí verás cómo se reparten.</p>'}
     </section>`;
 
@@ -1789,9 +1884,15 @@ function engancharEventos() {
 
   $('#modal').onclick = e => { if (e.target.id === 'modal') cerrarModal(); };
 
+  // Arrastre de lomos (pantalla Actividad, modo Reordenar)
+  document.addEventListener('pointerdown', iniciarArrastre);
+  document.addEventListener('pointermove', moverArrastre);
+  document.addEventListener('pointerup', soltarArrastre);
+  document.addEventListener('pointercancel', cancelarArrastre);
+
   // Delegación: todo lo que se pinta dinámicamente
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-libro],[data-resultado],[data-cerrar],[data-ir],[data-manual],[data-abrir-saga],[data-buscar-saga],[data-borrar-libro],[data-borrar-saga],[data-editar-saga],[data-crear-de-saga],[data-sumar-paginas],[data-terminar],[data-poner-ubicacion],[data-nueva-saga],[data-quiero-tomo],[data-reanudar],[data-quitar-valoracion],.segmentado[data-campo] button,.estrellas button');
+    const t = e.target.closest('[data-libro],[data-resultado],[data-cerrar],[data-ir],[data-manual],[data-abrir-saga],[data-buscar-saga],[data-borrar-libro],[data-borrar-saga],[data-editar-saga],[data-crear-de-saga],[data-sumar-paginas],[data-terminar],[data-poner-ubicacion],[data-nueva-saga],[data-quiero-tomo],[data-reanudar],[data-quitar-valoracion],[data-reordenar],.segmentado[data-campo] button,.estrellas button');
     if (!t) return;
     const ds = t.dataset;
 
@@ -1800,7 +1901,8 @@ function engancharEventos() {
       cambiarCampo(id, t.parentElement.dataset.campo, ds.valor);
     }
     else if (ds.quitarValoracion !== undefined) { cambiarCampo(t.closest('.detalle').dataset.id, 'valoracion', 0); }
-    else if (ds.libro)                   { abrirDetalle(ds.libro); }
+    else if (ds.reordenar !== undefined) { reordenandoBaldas = !reordenandoBaldas; renderActividad(); }
+    else if (ds.libro)                   { if (!t.closest('.reordenando')) abrirDetalle(ds.libro); }
     else if (ds.resultado !== undefined) { abrirPreview($('#resultados')._datos[Number(ds.resultado)]); }
     else if (ds.cerrar !== undefined)    { cerrarModal(); }
     else if (ds.ir)                      { if (ds.filtroSagas) { filtroSagas = ds.filtroSagas; renderSagas(); } irA(ds.ir); }
