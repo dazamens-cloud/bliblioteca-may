@@ -582,7 +582,9 @@ details > label { margin-bottom: 8px; }
 .balda-nombre b { font-variant-numeric: tabular-nums; color: var(--tx-2); font-weight: 600; }
 .balda-act .lomos {
   display: flex; align-items: flex-end; gap: 2px; height: 128px; padding: 0 8px;
-  overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin;
+  overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+}
+.balda-act .lomos::-webkit-scrollbar { display: none;
   background: linear-gradient(180deg, rgba(0, 0, 0, .25), rgba(0, 0, 0, .05));
   border-radius: 6px 6px 0 0;
 }
@@ -598,6 +600,8 @@ details > label { margin-bottom: 8px; }
   max-height: 100%;
 }
 .reordenar-cab { display: flex; justify-content: flex-end; margin: -4px 0 6px; }
+.estanteria-act { border-left: 4px solid var(--color); padding-left: 10px; margin-bottom: 20px; }
+.estanteria-nombre { font-size: 13px; font-weight: 600; letter-spacing: .04em; color: var(--tx-2); margin: 0 0 8px; }
 .baldas-act.reordenando .lomo { touch-action: none; cursor: grab; }
 /* Sin esto, mantener pulsado selecciona el texto del lomo y no deja arrastrar */
 .baldas-act.reordenando, .baldas-act.reordenando * { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }

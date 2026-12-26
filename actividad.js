@@ -51,8 +51,15 @@ function ordenarPor(items, clave, orden) {
 function ordenarBalda(libros, orden) { return ordenarPor(libros, l => l.id, orden); }
 
 
+// "Salón, estantería 2, balda 3" → { lugar: "Salón", estanteria: 2, balda: 3 }. Otro texto → null.
+function partirUbicacion(texto) {
+  const m = /^(.*),\s*estanter[ií]a\s*(\d+),\s*balda\s*(\d+)\s*$/i.exec(String(texto || '').trim());
+  return m ? { lugar: m[1].trim(), estanteria: Number(m[2]), balda: Number(m[3]) } : null;
+}
+
 // Libros que tienes, agrupados por balda (con sus libros). Los prestados no están en su balda.
 // "extra" son baldas guardadas aunque estén vacías (las que vacías a mano).
+// Orden: lugar, estantería y balda por número; lo que no tenga ese formato va al final.
 function estantes(libros, extra = []) {
   const grupos = {};
   extra.forEach(n => { if (n && n !== 'Sin ubicación') grupos[n] = []; });
@@ -62,7 +69,12 @@ function estantes(libros, extra = []) {
   });
   return Object.keys(grupos)
     .map(nombre => ({ nombre, libros: grupos[nombre] }))
-    .sort((a, b) => b.libros.length - a.libros.length || (a.nombre === 'Sin ubicación') - (b.nombre === 'Sin ubicación') || a.nombre.localeCompare(b.nombre, 'es'));
+    .sort((a, b) => {
+      const pa = partirUbicacion(a.nombre), pb = partirUbicacion(b.nombre);
+      if (pa && pb) return pa.lugar.localeCompare(pb.lugar, 'es') || pa.estanteria - pb.estanteria || pa.balda - pb.balda;
+      if (pa || pb) return pa ? -1 : 1;
+      return b.libros.length - a.libros.length || (a.nombre === 'Sin ubicación') - (b.nombre === 'Sin ubicación') || a.nombre.localeCompare(b.nombre, 'es');
+    });
 }
 
 // Ritmo del reto: cuántos libros "tocaría" llevar hoy para llegar a la meta
@@ -93,5 +105,5 @@ function textoRitmo(r) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { MESES_CORTOS, esDelAnio, leidosDelAnio, porMes, paginasDelAnio, autorMasLeido, estantes, ordenarBalda, ritmo, textoRitmo };
+  module.exports = { MESES_CORTOS, esDelAnio, leidosDelAnio, porMes, paginasDelAnio, autorMasLeido, estantes, partirUbicacion, ordenarBalda, ritmo, textoRitmo };
 }

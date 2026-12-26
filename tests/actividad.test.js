@@ -52,6 +52,20 @@ test('estantes: las baldas vacías guardadas aparecen, con 0 libros y al final',
   ]);
 });
 
+test('partirUbicacion y estantes: estanterías y baldas por número, lo demás al final', () => {
+  assert.deepEqual(A.partirUbicacion('Salón, estantería 2, balda 10'), { lugar: 'Salón', estanteria: 2, balda: 10 });
+  assert.equal(A.partirUbicacion('Dormitorio'), null);
+  const con = (u) => L({ ubicacion: u });
+  const ls = [con('Salón, estantería 2, balda 1'), con('Salón, estantería 1, balda 10'), con('Salón, estantería 1, balda 2'), con('Dormitorio'), con('')];
+  assert.deepEqual(A.estantes(ls).map(s => s.nombre), [
+    'Salón, estantería 1, balda 2',
+    'Salón, estantería 1, balda 10',
+    'Salón, estantería 2, balda 1',
+    'Dormitorio',
+    'Sin ubicación'
+  ]);
+});
+
 test('ordenarBalda: primero el orden guardado, lo nuevo al final en su orden', () => {
   const a = { id: 'a' }, b = { id: 'b' }, c = { id: 'c' }, d = { id: 'd' };
   assert.deepEqual(A.ordenarBalda([a, b, c, d], ['c', 'a', 'ya-no-existe']).map(l => l.id), ['c', 'a', 'b', 'd']);

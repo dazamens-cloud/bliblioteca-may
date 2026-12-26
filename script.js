@@ -1671,6 +1671,29 @@ function lomoHTML(l) {
   return `<button class="lomo" data-libro="${esc(l.id)}" style="--h:${tono(l.titulo)};width:${ancho}px" aria-label="${esc(l.titulo)}"><span>${esc(l.titulo)}</span></button>`;
 }
 
+// Tono de madera de cada estantería: la 1 marrón, luego se repiten
+const TONOS_ESTANTERIA = ['#6b4a2b', '#3f5b3a', '#3a4c6b', '#6b3a4c'];
+
+// Agrupa las baldas por estantería ("Salón, estantería 1") en el orden que ya traen
+function agruparEstanterias(baldas) {
+  const grupos = [];
+  baldas.forEach(s => {
+    const p = partirUbicacion(s.nombre);
+    const nombre = p ? `${p.lugar}, estantería ${p.estanteria}` : '';
+    let g = grupos[grupos.length - 1];
+    if (!g || g.nombre !== nombre) {
+      g = { nombre, num: p ? p.estanteria : 0, baldas: [] };
+      grupos.push(g);
+    }
+    g.baldas.push(s);
+  });
+  grupos.forEach(g => { g.color = g.num ? TONOS_ESTANTERIA[(g.num - 1) % TONOS_ESTANTERIA.length] : 'transparent'; });
+  return grupos;
+}
+
+// La balda se muestra por su número ("Balda 3"); lo que no tiene ese formato, tal cual
+const etiquetaBalda = nombre => { const p = partirUbicacion(nombre); return p ? `Balda ${p.balda}` : nombre; };
+
 // Lomos ordenados por el usuario. Arrastrar dentro de una balda cambia el orden (solo aquí);
 // soltarlo en otra balda cambia su ubicación de verdad, que sí se sincroniza.
 function iniciarArrastre(e) {
@@ -1822,11 +1845,14 @@ function renderActividad() {
       <div class="titulo-seccion"><h2>Dónde están tus libros</h2><span>${enCasa} en casa</span></div>
       ${baldas.length ? `<div class="reordenar-cab"><button class="btn-link" data-reordenar>${reordenandoBaldas ? 'Listo' : 'Reordenar'}</button></div>` : ''}
       ${baldas.length || prestados ? `<div class="baldas-act${reordenandoBaldas ? ' reordenando' : ''}">
-        ${baldas.map(s => `<div class="balda-act">
-          <div class="balda-nombre"><span>${esc(s.nombre)}</span><b>${s.libros.length}</b></div>
-          <div class="lomos" data-balda="${esc(s.nombre)}">${s.libros.map(lomoHTML).join('')}</div>
-          <div class="tabla"></div>
-        </div>`).join('')}
+        ${agruparEstanterias(baldas).map(g => `<section class="estanteria-act" style="--color:${g.color}">
+          ${g.nombre ? `<h3 class="estanteria-nombre">${esc(g.nombre)}</h3>` : ''}
+          ${g.baldas.map(s => `<div class="balda-act">
+            <div class="balda-nombre"><span>${esc(etiquetaBalda(s.nombre))}</span><b>${s.libros.length}</b></div>
+            <div class="lomos" data-balda="${esc(s.nombre)}">${s.libros.map(lomoHTML).join('')}</div>
+            <div class="tabla"></div>
+          </div>`).join('')}
+        </section>`).join('')}
         ${prestados ? `<p class="sub">Prestados fuera: ${prestados}</p>` : ''}
       </div>` : '<p class="sub">Cuando añadas libros con su balda, aquí verás cómo se reparten.</p>'}
     </section>`;
