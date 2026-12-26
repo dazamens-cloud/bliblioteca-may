@@ -603,6 +603,10 @@ details > label { margin-bottom: 8px; }
 .baldas-act.reordenando, .baldas-act.reordenando * { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .lomo { position: relative; }
 .lomo.hueco { opacity: .25; }
+.lomo.con-foto { background-color: transparent; background-size: cover; background-position: center; }
+.lomo.con-foto span { display: none; }
+.foto-lomo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
+.foto-lomo img { width: 64px; height: auto; border-radius: 4px; box-shadow: var(--brillo); }
 .lomo.fantasma {
   position: fixed; z-index: 50; margin: 0; pointer-events: none; cursor: grabbing;
   opacity: .92; box-shadow: 0 12px 20px rgba(0, 0, 0, .55);

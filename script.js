@@ -1011,6 +1011,12 @@ function abrirDetalle(id) {
         </div>
       </div>
 
+      <div class="foto-lomo">
+        <img id="fotoLomoFicha" alt="Foto del lomo" hidden>
+        <button class="btn secundario" data-foto-lomo="${esc(l.id)}">${ic('photo_camera')}Foto del lomo</button>
+        <button class="btn-link" data-quitar-foto="${esc(l.id)}" hidden>Quitar foto</button>
+      </div>
+
       <div class="segmentado" data-campo="tengo">
         <button data-valor="true"  class="${l.tengo ? 'active' : ''}">${ic('menu_book')}Lo tengo</button>
         <button data-valor="false" class="${!l.tengo ? 'active' : ''}">${ic('favorite')}Lo quiero</button>
@@ -1047,6 +1053,7 @@ function abrirDetalle(id) {
         <button class="btn" data-cerrar>Hecho</button>
       </div>
     </div>`);
+  cargarFotoFicha(l.id);
 }
 
 function cambiarCampo(id, campo, valor) {
@@ -1552,6 +1559,102 @@ function abrirPreview(d, aviso) {
 
 // ── ACTIVIDAD ───────────────────────────────
 
+// ── FOTO DEL LOMO (solo en este móvil: IndexedDB, no se sincroniza) ──
+const FOTOS_DB = 'biblioteca-fotos';
+const fotosURL = new Map();   // clave → URL temporal de la foto, para no recrearla en cada pintado
+const claveFoto = id => (config.perfil || '') + '|' + id;
+
+function abrirFotosDB() {
+  return new Promise((ok, ko) => {
+    const req = indexedDB.open(FOTOS_DB, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('lomos');
+    req.onsuccess = () => ok(req.result);
+    req.onerror = () => ko(req.error);
+  });
+}
+
+// Lee, guarda (blob) o borra (sin blob: operación 'borrar') una foto
+async function operarFoto(clave, blob, borrar) {
+  const db = await abrirFotosDB();
+  return new Promise((ok, ko) => {
+    const tx = db.transaction('lomos', blob || borrar ? 'readwrite' : 'readonly');
+    const almacen = tx.objectStore('lomos');
+    const peticion = blob ? almacen.put(blob, clave) : borrar ? almacen.delete(clave) : almacen.get(clave);
+    tx.oncomplete = () => { db.close(); ok(peticion.result); };
+    tx.onerror = () => { db.close(); ko(tx.error); };
+  });
+}
+
+// Reduce la foto a 300 px de ancho en JPEG: pesa poco y sobra para un lomo
+async function reducirFoto(archivo) {
+  const img = await createImageBitmap(archivo);
+  const escala = Math.min(1, 300 / img.width);
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.width * escala);
+  c.height = Math.round(img.height * escala);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.8));
+}
+
+async function urlFoto(id) {
+  const clave = claveFoto(id);
+  if (fotosURL.has(clave)) return fotosURL.get(clave);
+  const blob = await operarFoto(clave);
+  if (!blob) return '';
+  const url = URL.createObjectURL(blob);
+  fotosURL.set(clave, url);
+  return url;
+}
+
+function elegirFotoLomo(id) {
+  const entrada = document.createElement('input');
+  entrada.type = 'file';
+  entrada.accept = 'image/*';
+  entrada.capture = 'environment';
+  entrada.onchange = async () => {
+    if (!entrada.files[0]) return;
+    try {
+      const blob = await reducirFoto(entrada.files[0]);
+      await operarFoto(claveFoto(id), blob);
+      const vieja = fotosURL.get(claveFoto(id));
+      if (vieja) URL.revokeObjectURL(vieja);
+      fotosURL.delete(claveFoto(id));
+      toast('📷 Foto del lomo guardada');
+      if (modalAbierto) cargarFotoFicha(id);
+      renderActividad();
+    } catch (e) { toast('No se pudo guardar la foto'); }
+  };
+  entrada.click();
+}
+
+async function quitarFotoLomo(id) {
+  await operarFoto(claveFoto(id), null, true);
+  const vieja = fotosURL.get(claveFoto(id));
+  if (vieja) URL.revokeObjectURL(vieja);
+  fotosURL.delete(claveFoto(id));
+  cargarFotoFicha(id);
+  renderActividad();
+}
+
+async function cargarFotoFicha(id) {
+  const img = $('#fotoLomoFicha');
+  if (!img) return;
+  const url = await urlFoto(id);
+  img.hidden = !url;
+  img.src = url;
+  const quitar = document.querySelector(`[data-quitar-foto="${id}"]`);
+  if (quitar) quitar.hidden = !url;
+}
+
+// Pone la foto en los lomos que la tienen
+async function pintarFotosLomos() {
+  const lomos = document.querySelectorAll('.lomo[data-libro]');
+  for (const el of lomos) {
+    const url = await urlFoto(el.dataset.libro);
+    if (url) { el.classList.add('con-foto'); el.style.backgroundImage = `url("${url}")`; }
+  }
+}
+
 // Reordenar lomos arrastrándolos (solo mientras está activado el modo "Reordenar")
 let reordenandoBaldas = false;
 let arrastre = null;   // { el, id, x0, y0, pid, activo }
@@ -1740,6 +1843,7 @@ function renderActividad() {
     toast('🎯 Tu meta de ' + anio + ': ' + nueva + (nueva === 1 ? ' libro' : ' libros'));
   };
   pintarRetosTodos();
+  pintarFotosLomos();
 }
 
 // ── AJUSTES ─────────────────────────────────
@@ -1894,7 +1998,7 @@ function engancharEventos() {
 
   // Delegación: todo lo que se pinta dinámicamente
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-libro],[data-resultado],[data-cerrar],[data-ir],[data-manual],[data-abrir-saga],[data-buscar-saga],[data-borrar-libro],[data-borrar-saga],[data-editar-saga],[data-crear-de-saga],[data-sumar-paginas],[data-terminar],[data-poner-ubicacion],[data-nueva-saga],[data-quiero-tomo],[data-reanudar],[data-quitar-valoracion],[data-reordenar],.segmentado[data-campo] button,.estrellas button');
+    const t = e.target.closest('[data-libro],[data-resultado],[data-cerrar],[data-ir],[data-manual],[data-abrir-saga],[data-buscar-saga],[data-borrar-libro],[data-borrar-saga],[data-editar-saga],[data-crear-de-saga],[data-sumar-paginas],[data-terminar],[data-poner-ubicacion],[data-nueva-saga],[data-quiero-tomo],[data-reanudar],[data-quitar-valoracion],[data-reordenar],[data-foto-lomo],[data-quitar-foto],.segmentado[data-campo] button,.estrellas button');
     if (!t) return;
     const ds = t.dataset;
 
@@ -1904,6 +2008,8 @@ function engancharEventos() {
     }
     else if (ds.quitarValoracion !== undefined) { cambiarCampo(t.closest('.detalle').dataset.id, 'valoracion', 0); }
     else if (ds.reordenar !== undefined) { reordenandoBaldas = !reordenandoBaldas; renderActividad(); }
+    else if (ds.fotoLomo !== undefined)   { elegirFotoLomo(ds.fotoLomo); }
+    else if (ds.quitarFoto !== undefined) { quitarFotoLomo(ds.quitarFoto); }
     else if (ds.libro)                   { if (!t.closest('.reordenando')) abrirDetalle(ds.libro); }
     else if (ds.resultado !== undefined) { abrirPreview($('#resultados')._datos[Number(ds.resultado)]); }
     else if (ds.cerrar !== undefined)    { cerrarModal(); }
