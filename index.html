@@ -126,8 +126,8 @@
         <label id="campoUrl"><span data-i18n="urlWeb">URL de la aplicación web (acaba en /exec)</span>
           <input id="cfgUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
         </label>
-        <label><span data-i18n="perfil">Perfil</span>
-          <select id="cfgPerfil"><option value="" data-i18n="eligePerfil">Elige tu perfil</option></select>
+        <label><span data-i18n="nombrePerfil">Nombre de perfil</span>
+          <input id="cfgPerfil" type="text" data-i18n-ph="nombrePerfilPh" placeholder="Escribe tu nombre de perfil" autocomplete="off" autocapitalize="none" spellcheck="false">
         </label>
         <label>PIN
           <input id="cfgPin" type="password" inputmode="numeric" autocomplete="off">
@@ -140,10 +140,6 @@
         <div class="fila-botones">
           <button id="btnSincronizar" class="btn secundario"><span class="ic">sync</span><span data-i18n="sincronizar">Sincronizar</span></button>
           <button id="btnSalir" class="btn peligro" data-i18n="cambiarPerfil">Cambiar de perfil</button>
-        </div>
-        <div id="bloqueVisible" hidden>
-          <label class="interruptor"><input type="checkbox" id="cfgVisible" role="switch"><span data-i18n="mostrarReto">Mostrar mi reto a los demás</span></label>
-          <p class="sub" data-i18n="mostrarRetoSub">Solo cuántos libros llevas este año y tu meta, en Actividad de los demás perfiles.</p>
         </div>
       </div>
 

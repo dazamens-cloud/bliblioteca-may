@@ -21,11 +21,9 @@ const TEXTOS_IDIOMA = {
     aspectoSub: 'Automático usa noche o pergamino según tenga el móvil el modo oscuro.',
     idioma: 'Idioma', idiomaSub: 'También manda en las ediciones que se prefieren al buscar: en inglés, las de ISBN 978-0 y 978-1.',
     perfil: 'Perfil',
-    perfilSub: 'Cada persona tiene su propia biblioteca y entra con su PIN. Los libros se guardan en la hoja y los ves desde cualquier dispositivo. Sin perfil, se quedan solo en este móvil.',
-    urlWeb: 'URL de la aplicación web (acaba en /exec)', eligePerfil: 'Elige tu perfil', entrar: 'Entrar',
+    perfilSub: 'Cada persona tiene su propia biblioteca y entra escribiendo su nombre de perfil y su PIN. Nadie ve los perfiles ni los retos de los demás. Sin perfil, los libros se quedan solo en este móvil.',
+    urlWeb: 'URL de la aplicación web (acaba en /exec)', nombrePerfil: 'Nombre de perfil', nombrePerfilPh: 'Escribe tu nombre de perfil', entrar: 'Entrar',
     estasEn: 'Estás en la biblioteca de', sincronizar: 'Sincronizar', cambiarPerfil: 'Cambiar de perfil',
-    mostrarReto: 'Mostrar mi reto a los demás',
-    mostrarRetoSub: 'Solo cuántos libros llevas este año y tu meta, en Actividad de los demás perfiles.',
     copia: 'Copia de seguridad', copiaSub: 'Un fichero con todos tus libros y sagas.',
     exportar: 'Exportar', importar: 'Importar', creditos: 'Datos de libros: Open Library y Wikidata.',
     todos: 'Todos', leyendo: 'Leyendo', porLeer: 'Por leer', leidos: 'Leídos', deseos: 'Deseos',
@@ -51,7 +49,7 @@ const TEXTOS_IDIOMA = {
     balda: 'Balda {n}', sinUbicacion: 'Sin ubicación',
     librosLeidos: '{n} libros leídos', libroLeido: '1 libro leído',
     soloMovil: 'Solo en este móvil, sin perfil', sincronizado: '{nombre}: sincronizado con la hoja',
-    eligePerfilPin: 'Elige un perfil y escribe el PIN', entrando: 'Entrando…',
+    escribePerfilPin: 'Escribe tu nombre de perfil y tu PIN', entrando: 'Entrando…',
     hola: '✅ Hola, {nombre}. {n} libros.', noEntrar: '❌ No se pudo entrar: {error}',
     sesionCaducada: '🔒 La sesión ha caducado. Vuelve a entrar con tu PIN.',
     isbnNoValido: 'Ese ISBN no parece válido', isbnRevisa: 'Ese ISBN no parece válido: revisa los números',
@@ -63,13 +61,11 @@ const TEXTOS_IDIOMA = {
     borrarLibro: '¿Borrar este libro de tu biblioteca?',
     borrarSaga: '¿Borrar la saga? Los libros se quedan, solo se desvinculan.',
     cambiosSinEnviar: 'Hay {n} cambios sin enviar a la hoja. Se enviarán cuando vuelvas a entrar. ¿Salir?',
-    sinPerfiles: 'No hay perfiles: créalos en Apps Script', noCargarPerfiles: 'No se pudieron cargar los perfiles',
-    pinIncorrecto: 'PIN incorrecto', perfilNoExiste: 'ese perfil no existe',
+    perfilPinIncorrecto: 'Nombre de perfil o PIN incorrecto',
     terminadoToca: '¿Terminado? Toca aquí para marcarlo como leído',
     sagaGuardada: 'Saga guardada', faltaTitulo: 'Falta el título',
     noSaga: 'No he encontrado ninguna saga. Toca aquí para crearla a mano.',
     fotoGuardada: '📷 Foto del lomo guardada', fotoNoGuardada: 'No se pudo guardar la foto',
-    tu: '(tú)',
     retoCumplido: '¡Reto cumplido!', retoPropina: '¡Reto cumplido! Llevas {n} de propina.',
     esteMes: 'este mes', en1Mes: 'en 1 mes', enMeses: 'en {n} meses',
     teQueda1: 'Te queda 1 libro {plazo}.', teQuedan: 'Te quedan {n} libros {plazo}.',
@@ -88,11 +84,9 @@ const TEXTOS_IDIOMA = {
     aspectoSub: "Automatic uses night or parchment depending on your phone's dark mode.",
     idioma: 'Language', idiomaSub: 'It also sets which editions are preferred when searching: in English, ISBN 978-0 and 978-1 editions.',
     perfil: 'Profile',
-    perfilSub: 'Each person has their own library and signs in with a PIN. Books are saved to the sheet, so you can see them on any device. Without a profile, they stay only on this phone.',
-    urlWeb: 'Web app URL (ends in /exec)', eligePerfil: 'Choose your profile', entrar: 'Sign in',
+    perfilSub: 'Each person has their own library and signs in by typing their profile name and PIN. Nobody sees anyone else\'s profile or challenge. Without a profile, books stay only on this phone.',
+    urlWeb: 'Web app URL (ends in /exec)', nombrePerfil: 'Profile name', nombrePerfilPh: 'Type your profile name', entrar: 'Sign in',
     estasEn: "You're in the library of", sincronizar: 'Sync', cambiarPerfil: 'Switch profile',
-    mostrarReto: 'Show my challenge to others',
-    mostrarRetoSub: "Only how many books you've read this year and your goal, in other profiles' Activity.",
     copia: 'Backup', copiaSub: 'A file with all your books and series.',
     exportar: 'Export', importar: 'Import', creditos: 'Book data: Open Library and Wikidata.',
     todos: 'All', leyendo: 'Reading', porLeer: 'To read', leidos: 'Read', deseos: 'Wishlist',
@@ -118,7 +112,7 @@ const TEXTOS_IDIOMA = {
     balda: 'Shelf {n}', sinUbicacion: 'No location',
     librosLeidos: '{n} books read', libroLeido: '1 book read',
     soloMovil: 'Only on this phone, no profile', sincronizado: '{nombre}: synced with the sheet',
-    eligePerfilPin: 'Choose a profile and enter the PIN', entrando: 'Signing in…',
+    escribePerfilPin: 'Type your profile name and PIN', entrando: 'Signing in…',
     hola: '✅ Hi, {nombre}. {n} books.', noEntrar: "❌ Couldn't sign in: {error}",
     sesionCaducada: '🔒 Your session has expired. Sign in again with your PIN.',
     isbnNoValido: "That ISBN doesn't look valid", isbnRevisa: "That ISBN doesn't look valid: check the numbers",
@@ -130,13 +124,11 @@ const TEXTOS_IDIOMA = {
     borrarLibro: 'Delete this book from your library?',
     borrarSaga: 'Delete the series? The books stay, they just get unlinked.',
     cambiosSinEnviar: 'There are {n} changes not yet sent to the sheet. They will be sent next time you sign in. Leave?',
-    sinPerfiles: 'No profiles: create them in Apps Script', noCargarPerfiles: "Couldn't load the profiles",
-    pinIncorrecto: 'Wrong PIN', perfilNoExiste: "that profile doesn't exist",
+    perfilPinIncorrecto: 'Wrong profile name or PIN',
     terminadoToca: 'Finished? Tap here to mark it as read',
     sagaGuardada: 'Series saved', faltaTitulo: 'The title is missing',
     noSaga: "I couldn't find any series. Tap here to create it by hand.",
     fotoGuardada: '📷 Spine photo saved', fotoNoGuardada: "Couldn't save the photo",
-    tu: '(you)',
     retoCumplido: 'Challenge complete!', retoPropina: 'Challenge complete! You are {n} over.',
     esteMes: 'this month', en1Mes: 'in 1 month', enMeses: 'in {n} months',
     teQueda1: 'You have 1 book to go {plazo}.', teQuedan: 'You have {n} books to go {plazo}.',
@@ -174,6 +166,13 @@ function elegirIsbnPorIdioma(lista, idioma) {
   return l[0] || (lista || [])[0] || '';
 }
 
+// Nombre de perfil tecleado -> id del perfil: minúsculas, sin tildes ni
+// espacios («Isabel Bosch» -> «isabelbosch»), como se crean los perfiles.
+function normalizarPerfil(s) {
+  return String(s || '').trim().toLowerCase().normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '');
+}
+
 // Pinta los textos fijos del HTML marcados con data-i18n / data-i18n-ph / data-i18n-aria
 function aplicarIdioma(idioma) {
   if (IDIOMAS.includes(idioma)) idiomaActualValor = idioma;
@@ -189,5 +188,5 @@ function aplicarIdioma(idioma) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { IDIOMAS, TEXTOS_IDIOMA, t, idiomaActual, aplicarIdioma, elegirIsbnPorIdioma, PREFIJOS_ISBN };
+  module.exports = { IDIOMAS, TEXTOS_IDIOMA, t, idiomaActual, aplicarIdioma, elegirIsbnPorIdioma, PREFIJOS_ISBN, normalizarPerfil };
 }

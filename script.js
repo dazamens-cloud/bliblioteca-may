@@ -103,6 +103,10 @@ function normalizarSaga(o) {
 
 function cargarLocal() {
   config = configGuardada();
+  // Privacidad: de versiones anteriores puede quedar la lista de nombres de
+  // todos los perfiles en este móvil; se deja solo el propio.
+  nombres = config.perfil && nombres[config.perfil] ? { [config.perfil]: nombres[config.perfil] } : {};
+  guardarLS(LS.nombres, nombres);
   filtro = leerLS(LS.filtro, 'todos');
   if (!FILTROS[filtro]) filtro = 'todos';
   cargarDatos();
@@ -212,66 +216,14 @@ const conectado = () => !!(config.url && config.perfil && config.clave);
 // (se guarda en mb_nombres); si no, el id con mayúscula
 let nombres = leerLS(LS.nombres, {});
 const nombrePerfil = id => !id ? '' : nombres[id] || id[0].toUpperCase() + id.slice(1);
-function guardarNombres(nuevos) {
-  nombres = nuevos;
+// Solo se guarda el nombre para mostrar del perfil propio, nunca el de otros
+function guardarNombrePropio(nombre) {
+  nombres = config.perfil && nombre ? { [config.perfil]: nombre } : {};
   guardarLS(LS.nombres, nombres);
 }
 
-// ── RETOS DE TODOS ──────────────────────────
-// Cuántos libros han leído los demás perfiles este año y su meta (solo eso).
-// null = aún no se sabe; { ok:false } = Code.gs antiguo sin «retos».
-let retosTodos = null, retosCargados = 0;
-
-async function cargarRetosTodos(forzar) {
-  if (!conectado() || !navigator.onLine) return;
-  if (!forzar && Date.now() - retosCargados < 60000) return;
-  retosCargados = Date.now();
-  try {
-    const r = await apiGet({ accion: 'retos', anio: String(new Date().getFullYear()) });
-    retosTodos = r && r.ok ? r : { ok: false };
-  } catch (e) {
-    console.warn('Retos:', e.message);
-    return;
-  }
-  pintarRetosTodos();
-  renderAjustes();
-}
-
-const retoVisible = () => leerLS(lsDatos('visible'), true) !== false;
-
-function cambiarVisible(visible) {
-  guardarLS(lsDatos('visible'), visible);
-  encolar({ accion: 'guardarVisible', visible });
-  toast(visible ? 'Los demás verán cuántos libros llevas este año' : 'Tu reto ya no sale a los demás');
-  retosCargados = 0;
-}
-
-function pintarRetosTodos() {
-  const caja = $('#retosTodos');
-  if (!caja) return;
-  const anio = new Date().getFullYear();
-  if (!conectado() || !retosTodos || !retosTodos.ok || String(retosTodos.anio) !== String(anio)) { caja.hidden = true; return; }
-  // Lo mío, con lo que hay en el móvil (puede ir por delante de la hoja)
-  const filas = retosTodos.retos.map(x => x.perfil === config.perfil
-    ? { ...x, leidos: leidosDelAnio(libros, anio).length, meta: Number(reto[anio]) || 0, yo: true }
-    : x);
-  if (filas.length < 2) { caja.hidden = true; return; }
-  filas.sort((a, b) => b.leidos - a.leidos || (a.nombre || a.perfil).localeCompare(b.nombre || b.perfil, 'es'));
-  const yo = filas.find(x => x.yo);
-  caja.hidden = false;
-  caja.innerHTML = `
-    <div class="titulo-seccion"><h2>Retos de ${anio}</h2><span>${filas.length} personas</span></div>
-    <div class="reparto">
-      ${filas.map(x => {
-        const nombre = esc(x.nombre || nombrePerfil(x.perfil)) + (x.yo ? ' <small>' + t('tu') + '</small>' : '');
-        if (!x.meta) return `<div class="fila-reparto"><span>${nombre}</span><b>${x.leidos === 1 ? '1 leído' : x.leidos + ' leídos'} · sin reto</b></div>`;
-        const pct = Math.min(100, Math.round(x.leidos / x.meta * 100));
-        return `<div class="fila-reparto"><span>${nombre}</span><b>${x.leidos} / ${x.meta}</b>
-          <div class="barra${x.leidos >= x.meta ? ' completa' : ''}"><div style="width:${pct}%"></div></div></div>`;
-      }).join('')}
-    </div>
-    <p class="sub">${yo && yo.oculto ? 'Tu reto está oculto: solo lo ves tú.' : 'Solo se comparte cuántos libros lleváis y la meta.'} Se cambia en Perfil y ajustes.</p>`;
-}
+// Privacidad: no se piden ni se muestran perfiles ni retos de los demás.
+// Cada usuario solo ve su biblioteca y su reto.
 
 async function apiGet(params, ms = 20000) {
   const q = new URLSearchParams({ ...params, perfil: config.perfil, clave: config.clave });
@@ -365,18 +317,12 @@ async function descargar(forzar = false) {
     libros = r.libros.map(normalizarLibro);
     sagas  = r.sagas.map(normalizarSaga);
     repararNumerosSaga();
-    if (typeof r.visible === 'boolean') guardarLS(lsDatos('visible'), r.visible);
     // Un Code.gs anterior a los nombres no manda "nombre": se deja el que hubiera
-    if ('nombre' in r) {
-      const n = { ...nombres };
-      if (r.nombre) n[config.perfil] = r.nombre; else delete n[config.perfil];
-      guardarNombres(n);
-    }
+    if ('nombre' in r) guardarNombrePropio(r.nombre);
     if (r.reto) { reto = r.reto; guardarLS(lsDatos('reto'), reto); }
     guardarLocal();
     config.error = '';
     renderTodo();
-    cargarRetosTodos(true);
   } catch (e) {
     console.warn('Descarga:', e.message);
     config.error = e.message;
@@ -396,32 +342,16 @@ function combinar(a, b) {
 
 // ── PERFILES ────────────────────────────────
 
-async function cargarPerfiles() {
-  const sel = $('#cfgPerfil');
-  const url = config.url || $('#cfgUrl').value.trim();
-  if (!url || conectado()) return;
-  sel.innerHTML = '<option value="">Cargando…</option>';
-  try {
-    const r = await (await fetchT(url + '?accion=perfiles', {}, 20000)).json();
-    if (!r.ok) throw new Error(r.error);
-    if (r.nombres) guardarNombres(r.nombres);
-    sel.innerHTML = r.perfiles.length
-      ? `<option value="">${t('eligePerfil')}</option>` +
-        r.perfiles.map(p => `<option value="${esc(p)}">${esc(nombrePerfil(p))}</option>`).join('')
-      : `<option value="">${t('sinPerfiles')}</option>`;
-  } catch (e) {
-    sel.innerHTML = `<option value="">${t('noCargarPerfiles')}</option>`;
-  }
-}
-
+// Mismo mensaje si falla el nombre o el PIN: no se revela qué perfiles existen
 const ERRORES_ENTRAR = new Proxy({}, { get: (_, k) => ({
-  pin: t('pinIncorrecto'), perfil: t('perfilNoExiste'),
+  pin: t('perfilPinIncorrecto'), perfil: t('perfilPinIncorrecto'),
   bloqueado: idiomaActual() === 'en' ? 'too many attempts, wait 15 minutes' : 'demasiados intentos, espera 15 minutos'
 })[k] });
 
-async function entrarPerfil(perfil, pin) {
+async function entrarPerfil(nombreTecleado, pin) {
+  const perfil = normalizarPerfil(nombreTecleado);
   const url = config.url || $('#cfgUrl').value.trim();
-  if (!url || !perfil || !pin) { toast(t('eligePerfilPin')); return; }
+  if (!url || !perfil || !pin) { toast(t('escribePerfilPin')); return; }
   toast(t('entrando'), { ms: 0 });
   try {
     const q = new URLSearchParams({ accion: 'entrar', perfil, pin });
@@ -448,6 +378,7 @@ async function entrarPerfil(perfil, pin) {
     // Al entrar se combina: no se pierde nada ni del móvil ni de la hoja
     libros = combinar(t.libros.map(normalizarLibro), libros);
     sagas  = combinar(t.sagas.map(normalizarSaga), sagas);
+    if ('nombre' in t) guardarNombrePropio(t.nombre);
     if (t.reto) { reto = { ...reto, ...t.reto }; guardarLS(lsDatos('reto'), reto); }
     guardarLocal();
     guardarConfig();
@@ -471,7 +402,7 @@ async function entrarPerfil(perfil, pin) {
 // entrar con el PIN se siguen viendo sin conexión.
 function salirPerfil() {
   config = { url: URL_SCRIPT || config.url, perfil: '', clave: '' };
-  retosTodos = null; retosCargados = 0;
+  guardarNombrePropio('');
   guardarConfig();
   cargarDatos();
   renderTodo();
@@ -728,7 +659,6 @@ const NOMBRES_SECCION = {
 
 function irA(id) {
   if (id !== 'screenAnadir') pararEscaner();
-  if (id === 'screenActividad') cargarRetosTodos();
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
   document.querySelectorAll('nav.bottom button').forEach(b => b.classList.toggle('active', b.dataset.screen === id));
   $('#nombreSeccion').textContent = NOMBRES_SECCION[id] ? t(NOMBRES_SECCION[id]) : '';
@@ -1952,8 +1882,6 @@ function renderActividad() {
       </div>
     </section>
 
-    <section class="bloque-act" id="retosTodos" hidden></section>
-
     <div class="cifras-act">
       <div class="cifra-act"><small>${t('paginasLeidas')}</small><b>${paginasDelAnio(libros, anio).toLocaleString(idiomaActual() === 'en' ? 'en-GB' : 'es-ES')}</b><span>${t('enAnio', { anio })}</span></div>
       <div class="cifra-act"><small>${t('esteAnio', { n: '' }).trim()}</small><b>${delAnio}</b><span>${delAnio === 1 ? t('libroLeido').replace('1 ', '') : t('libros')}</span></div>
@@ -1997,7 +1925,6 @@ function renderActividad() {
     guardarMeta(anio, nueva);
     toast(t('metaToast', { anio, n: nueva, libros: nueva === 1 ? t('libro') : t('libros') }));
   };
-  pintarRetosTodos();
   pintarFotosLomos();
 }
 
@@ -2009,11 +1936,7 @@ function renderAjustes() {
   $('#formPerfil').hidden = conectado();
   $('#bloqueConectado').hidden = !conectado();
   $('#perfilActual').textContent = nombrePerfil(config.perfil);
-  // El interruptor solo si el Code.gs ya sabe de retos
-  $('#bloqueVisible').hidden = !(conectado() && retosTodos && retosTodos.ok);
-  $('#cfgVisible').checked = retoVisible();
   pintarAvatar();
-  if (!conectado() && !$('#cfgPerfil').value) cargarPerfiles();
   pintarSync();
 }
 
@@ -2141,8 +2064,6 @@ function engancharEventos() {
   });
 
   $('#formPerfil').onsubmit = e => { e.preventDefault(); entrarPerfil($('#cfgPerfil').value, $('#cfgPin').value.trim()); };
-  $('#cfgUrl').onchange = cargarPerfiles;
-  $('#cfgVisible').onchange = e => cambiarVisible(e.target.checked);
   $('#btnSincronizar').onclick = async () => { toast(t('sincronizando'), { ms: 0 }); await descargar(true); toast(config.error ? '⚠️ ' + esc(config.error) : t('alDia')); };
   $('#btnSalir').onclick = () => {
     if (cola.length && !confirm(t('cambiosSinEnviar', { n: cola.length }))) return;
@@ -2231,7 +2152,7 @@ document.addEventListener('DOMContentLoaded', () => {
   aplicarTema(leerLS(LS.tema, 'noche'));
   renderTodo();
   renderAjustes();
-  // Primera vez en este móvil: directo a elegir perfil
+  // Primera vez en este móvil: directo a escribir el perfil
   if (config.url && !conectado() && !libros.length) irA('screenAjustes');
   descargar();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW:', e));
