@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Política de privacidad · Mi Biblioteca</title>
+<meta name="description" content="Política de privacidad de Mi Biblioteca: qué datos se guardan, dónde y cómo pedir su borrado.">
+<meta name="theme-color" content="#120f1c">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=EB+Garamond:ital,wght@0,500;0,600;1,400&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+  :root{
+    --bg:#120f1c; --sup:rgba(38,31,62,.55); --borde:rgba(226,191,106,.24);
+    --tx:#efe3c4; --tx-2:#b9a98a; --acento:#e2bf6a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(120% 60% at 50% 0%,#2c2245 0%,var(--bg) 55%);color:var(--tx);
+       font-family:Figtree,system-ui,sans-serif;line-height:1.65;padding:2rem 1rem 4rem}
+  main{max-width:44rem;margin:0 auto}
+  h1{font-family:Cinzel,serif;font-weight:700;font-size:1.9rem;margin:.2rem 0 .4rem;color:var(--acento)}
+  h2{font-family:Cinzel,serif;font-weight:500;font-size:1.15rem;margin:2rem 0 .5rem;color:var(--acento)}
+  .fecha{color:var(--tx-2);font-size:.9rem;margin-bottom:1.5rem}
+  .tarjeta{background:var(--sup);border:1px solid var(--borde);border-radius:16px;padding:1rem 1.25rem;margin:1rem 0}
+  a{color:var(--acento)}
+  ul{padding-left:1.2rem}
+  li{margin:.35rem 0}
+  .marca{font-family:"EB Garamond",serif;font-style:italic;color:var(--tx-2)}
+  hr{border:none;border-top:1px solid var(--borde);margin:3rem 0}
+  code{background:rgba(239,227,196,.08);padding:.1rem .35rem;border-radius:6px}
+</style>
+</head>
+<body>
+<main>
+  <p class="marca">Mi Biblioteca</p>
+  <h1>Política de privacidad</h1>
+  <p class="fecha">Vigente desde el 2 de enero de 2027 · <a href="#english">English summary below</a></p>
+
+  <div class="tarjeta">
+    <p><strong>En resumen:</strong> Mi Biblioteca no tiene publicidad, no vende datos y no usa
+    rastreadores. Tu biblioteca es tuya: sin perfil se queda en tu dispositivo, y con perfil
+    se sincroniza en una hoja de Google del desarrollador para que puedas verla en varios
+    dispositivos. Las fotos de los lomos nunca salen de tu móvil.</p>
+  </div>
+
+  <h2>Qué datos se guardan</h2>
+  <ul>
+    <li>Los libros que añades: título, autor, ISBN, editorial, año, páginas, portada y
+        en qué balda o estantería los colocas.</li>
+    <li>Tu actividad lectora: estado de cada libro (por leer, leyendo, leído, en pausa),
+        páginas leídas, valoraciones, fechas de inicio y fin, sagas y reto anual de lectura.</li>
+    <li>Si usas un perfil: el nombre del perfil y tu PIN, que sirve para entrar y para
+        firmar la sesión. El PIN lo crea el desarrollador y te lo entrega a ti.</li>
+    <li>Preferencias de la app en tu dispositivo: tema, idioma y ajustes de visualización.</li>
+  </ul>
+  <p>No se recogen datos de ubicación, contactos, identificadores publicitarios ni
+     información de pago. La app es gratuita y no contiene compras.</p>
+
+  <h2>Dónde se guardan</h2>
+  <ul>
+    <li><strong>Sin perfil:</strong> todo se guarda solo en tu dispositivo
+        (<code>localStorage</code> e IndexedDB del navegador o de la app). Si borras los
+        datos de la app o cambias de móvil sin exportar una copia, la biblioteca se pierde.</li>
+    <li><strong>Con perfil:</strong> tu biblioteca se sincroniza en una hoja de cálculo de
+        Google (Google Sheets) gestionada por el desarrollador, en pestañas propias de tu
+        perfil, para que puedas acceder desde varios dispositivos. El acceso está protegido
+        con tu PIN.</li>
+    <li><strong>Fotos de lomos:</strong> las fotos que haces de tus ejemplares se guardan
+        únicamente en tu dispositivo (IndexedDB) y no se suben a ningún servidor.</li>
+  </ul>
+
+  <h2>Cámara</h2>
+  <p>La app pide permiso de cámara solo cuando tú lo activas, para escanear el código de
+     barras de un libro o fotografiar su lomo. Las imágenes se procesan en tu dispositivo;
+     el escáner lee el ISBN y descarta la imagen.</p>
+
+  <h2>Fuentes de datos de libros</h2>
+  <p>Al buscar o escanear un libro, la app consulta catálogos públicos para rellenar su ficha:
+     <a href="https://openlibrary.org">Open Library</a> y
+     <a href="https://www.wikidata.org">Wikidata</a> (datos en dominio público, CC0),
+     la Biblioteca Nacional de España y, como ayuda de búsqueda,
+     <a href="https://books.google.com">Google Books</a>. En esas consultas solo viaja el
+     ISBN o el texto que buscas; no se envía tu biblioteca ni tu identidad.</p>
+
+  <h2>Con quién se comparten</h2>
+  <p>Con nadie, salvo los servicios necesarios para que la app funcione: Google (la hoja de
+     sincronización de los perfiles y las consultas a Google Books) y los catálogos citados
+     arriba. No hay publicidad, analítica de terceros ni venta o cesión de datos.</p>
+
+  <h2>Cómo pedir el borrado</h2>
+  <p>Sin perfil, basta borrar los datos de la app en tu dispositivo. Con perfil, escribe a
+     <strong>[EMAIL DE CONTACTO]</strong> indicando tu nombre de perfil y borraremos tus
+     pestañas de la hoja de sincronización. También puedes pedir una copia de tus datos o
+     corregirlos por el mismo correo.</p>
+
+  <h2>Menores</h2>
+  <p>La app es una herramienta de organización de lectura apta para todos los públicos y no
+     recoge datos de menores de forma consciente. Los perfiles los crea el desarrollador
+     para personas conocidas.</p>
+
+  <h2>Cambios en esta política</h2>
+  <p>Si el funcionamiento cambia —por ejemplo, si se añade la sincronización en el Google
+     Drive propio de cada usuario—, esta página se actualizará y la fecha de vigencia
+     cambiará. La versión publicada aquí es siempre la vigente.</p>
+
+  <hr>
+
+  <h1 id="english">Privacy policy</h1>
+  <p class="fecha">Effective 2 January 2027</p>
+  <div class="tarjeta">
+    <p><strong>In short:</strong> Mi Biblioteca has no ads, sells no data and uses no trackers.
+    Without a profile, your library stays on your device. With a profile, it syncs to a
+    Google Sheet managed by the developer so you can use it on several devices. Spine photos
+    never leave your phone.</p>
+  </div>
+  <h2>What is stored</h2>
+  <ul>
+    <li>The books you add (title, author, ISBN, publisher, year, pages, cover, shelf) and
+        your reading activity (status, pages, ratings, dates, series, yearly challenge).</li>
+    <li>If you use a profile: your profile name and PIN, used to sign in and sign the session.</li>
+    <li>App preferences on your device: theme, language and display settings.</li>
+  </ul>
+  <p>No location, contacts, advertising identifiers or payment information are collected.
+     The app is free and contains no purchases.</p>
+  <h2>Where it is stored</h2>
+  <ul>
+    <li><strong>Without a profile:</strong> only on your device (localStorage and IndexedDB).</li>
+    <li><strong>With a profile:</strong> synced to a Google Sheet managed by the developer,
+        in tabs belonging to your profile, protected by your PIN.</li>
+    <li><strong>Spine photos:</strong> only on your device; they are never uploaded.</li>
+  </ul>
+  <h2>Camera and book data sources</h2>
+  <p>The camera is used only when you activate it, to scan a barcode or photograph a spine;
+     images are processed on your device. Book lookups query public catalogues —
+     Open Library and Wikidata (CC0 public-domain data), the National Library of Spain and,
+     as a search aid, Google Books — sending only the ISBN or search text.</p>
+  <h2>Sharing and deletion</h2>
+  <p>Data is not sold or shared, beyond Google (profile sync sheet and Google Books lookups)
+     and the catalogues above. To delete a profile and its synced data, email
+     <strong>[EMAIL DE CONTACTO]</strong> with your profile name. Without a profile, clearing
+     the app data on your device deletes everything.</p>
+  <p>If how the app works changes — for example, if syncing to each user's own Google Drive
+     is added — this page and its effective date will be updated.</p>
+</main>
+</body>
+</html>
