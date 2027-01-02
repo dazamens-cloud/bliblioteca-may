@@ -767,7 +767,9 @@ function tarjetaLeyendo(l) {
       ${l.paginas ? `<div class="pags"><span>Pág. ${esc(l.pagina || 0)} de ${esc(l.paginas)}</span><span>${pct}%</span></div>
       <div class="barra"><div style="width:${pct}%"></div></div>` : ''}
       <div class="fila">
-        <button class="btn secundario" data-sumar-paginas="${esc(l.id)}" data-n="10">+10 págs.</button>
+        <button class="btn secundario" data-sumar-paginas="${esc(l.id)}" data-n="-1" aria-label="−1 página">−1</button>
+        <button class="btn secundario" data-sumar-paginas="${esc(l.id)}" data-n="1">+1 pág.</button>
+        <button class="btn secundario" data-sumar-paginas="${esc(l.id)}" data-n="10">+10</button>
         <button class="btn secundario" data-sumar-paginas="${esc(l.id)}" data-n="25">+25</button>
         <button class="btn" data-terminar="${esc(l.id)}">${ic('done_all')}Terminado</button>
       </div>
@@ -941,6 +943,8 @@ function abrirDetalle(id) {
         ${l.paginas && l.pagina ? `<span>Faltan ${Math.max(0, l.paginas - l.pagina)} págs.</span>` : ''}</div>
         ${pausado ? `<button class="btn reanudar" data-reanudar="${esc(l.id)}">${ic('play_arrow')}Reanudar</button>` : `
         <div class="pasos">
+          <button data-sumar-paginas="${esc(l.id)}" data-n="-1" aria-label="−1 página">−1</button>
+          <button data-sumar-paginas="${esc(l.id)}" data-n="1">+1</button>
           <button data-sumar-paginas="${esc(l.id)}" data-n="10">+10</button>
           <button data-sumar-paginas="${esc(l.id)}" data-n="25">+25</button>
           <input type="number" inputmode="numeric" data-campo="pagina" value="${esc(l.pagina)}" placeholder="Página" aria-label="Página actual">
@@ -1041,7 +1045,7 @@ function cambiarCampo(id, campo, valor) {
 function sumarPaginas(id, n) {
   const l = libroPorId(id);
   if (!l) return;
-  let p = (Number(l.pagina) || 0) + n;
+  let p = Math.max(0, (Number(l.pagina) || 0) + n);
   if (l.paginas) p = Math.min(p, Number(l.paginas));
   l.pagina = p;
   guardarCampos(l, ['pagina']);
