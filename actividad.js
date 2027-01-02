@@ -95,13 +95,21 @@ function ritmo(leidos, meta, hoy) {
 }
 
 function textoRitmo(r) {
-  const libros = n => n === 1 ? '1 libro' : n + ' libros';
-  if (r.cumplido) return r.sobran ? '¡Reto cumplido! Llevas ' + r.sobran + ' de propina.' : '¡Reto cumplido!';
-  const plazo = r.mesesQuedan === 0 ? 'este mes' : r.mesesQuedan === 1 ? 'en 1 mes' : 'en ' + r.mesesQuedan + ' meses';
-  const resto = (r.quedan === 1 ? 'Te queda ' : 'Te quedan ') + libros(r.quedan) + ' ' + plazo + '.';
-  if (r.diferencia > 0) return 'Vas ' + libros(r.diferencia) + ' por delante del ritmo. ' + resto;
-  if (r.diferencia < 0) return 'Vas ' + libros(-r.diferencia) + ' por detrás del ritmo. ' + resto;
-  return 'Vas justo al ritmo. ' + resto;
+  // t() viene de idioma.js; en las pruebas de Node no existe y se usa español
+  const tt = typeof t !== 'undefined' ? t : (k, v) => ({
+    retoCumplido: '¡Reto cumplido!', retoPropina: '¡Reto cumplido! Llevas {n} de propina.',
+    esteMes: 'este mes', en1Mes: 'en 1 mes', enMeses: 'en {n} meses',
+    teQueda1: 'Te queda 1 libro {plazo}.', teQuedan: 'Te quedan {n} libros {plazo}.',
+    porDelante: 'Vas {n} por delante del ritmo. ', porDetras: 'Vas {n} por detrás del ritmo. ',
+    justoRitmo: 'Vas justo al ritmo. ', nLibros: '{n} libros', unLibro: '1 libro'
+  })[k].replace(/\{(\w+)\}/g, (_, x) => (v || {})[x]);
+  const libros = n => n === 1 ? tt('unLibro') : tt('nLibros', { n });
+  if (r.cumplido) return r.sobran ? tt('retoPropina', { n: r.sobran }) : tt('retoCumplido');
+  const plazo = r.mesesQuedan === 0 ? tt('esteMes') : r.mesesQuedan === 1 ? tt('en1Mes') : tt('enMeses', { n: r.mesesQuedan });
+  const resto = r.quedan === 1 ? tt('teQueda1', { plazo }) : tt('teQuedan', { n: r.quedan, plazo });
+  if (r.diferencia > 0) return tt('porDelante', { n: libros(r.diferencia) }) + resto;
+  if (r.diferencia < 0) return tt('porDetras', { n: libros(-r.diferencia) }) + resto;
+  return tt('justoRitmo') + resto;
 }
 
 if (typeof module !== 'undefined') {

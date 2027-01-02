@@ -11,11 +11,12 @@
 // ⚠️ Cada implementación nueva de Apps Script da otra URL: cambiarla aquí.
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzwiLAA4lvXpMd-aORL6wPwr4WnYC5neVTVzjlw5bfaWxeKxQQeujo3L342NvGkV1ah/exec';
 
-const LS = { config: 'mb_config', filtro: 'mb_filtro', tema: 'mb_tema', nombres: 'mb_nombres' };
+const LS = { config: 'mb_config', filtro: 'mb_filtro', tema: 'mb_tema', nombres: 'mb_nombres', idioma: 'mb_idioma' };
 // Libros, sagas y cola van por perfil: mb_ana_libros. Sin perfil: mb_libros.
 const lsDatos = (k, perfil = config.perfil) => 'mb_' + (perfil ? perfil + '_' : '') + k;
 
-const ESTADOS = { pendiente: 'Por leer', leyendo: 'Leyendo', leido: 'Leído', abandonado: 'Pausado' };
+// Etiquetas de estado según idioma (las claves internas no cambian)
+const ESTADOS = new Proxy({}, { get: (_, k) => ({ pendiente: t('porLeer'), leyendo: t('leyendo'), leido: t('leido'), abandonado: t('pausado') })[k] });
 
 const FILTROS = {
   todos:     () => true,
@@ -262,7 +263,7 @@ function pintarRetosTodos() {
     <div class="titulo-seccion"><h2>Retos de ${anio}</h2><span>${filas.length} personas</span></div>
     <div class="reparto">
       ${filas.map(x => {
-        const nombre = esc(x.nombre || nombrePerfil(x.perfil)) + (x.yo ? ' <small>(tú)</small>' : '');
+        const nombre = esc(x.nombre || nombrePerfil(x.perfil)) + (x.yo ? ' <small>' + t('tu') + '</small>' : '');
         if (!x.meta) return `<div class="fila-reparto"><span>${nombre}</span><b>${x.leidos === 1 ? '1 leído' : x.leidos + ' leídos'} · sin reto</b></div>`;
         const pct = Math.min(100, Math.round(x.leidos / x.meta * 100));
         return `<div class="fila-reparto"><span>${nombre}</span><b>${x.leidos} / ${x.meta}</b>
@@ -405,23 +406,23 @@ async function cargarPerfiles() {
     if (!r.ok) throw new Error(r.error);
     if (r.nombres) guardarNombres(r.nombres);
     sel.innerHTML = r.perfiles.length
-      ? '<option value="">Elige tu perfil</option>' +
+      ? `<option value="">${t('eligePerfil')}</option>` +
         r.perfiles.map(p => `<option value="${esc(p)}">${esc(nombrePerfil(p))}</option>`).join('')
-      : '<option value="">No hay perfiles: créalos en Apps Script</option>';
+      : `<option value="">${t('sinPerfiles')}</option>`;
   } catch (e) {
-    sel.innerHTML = '<option value="">No se pudieron cargar los perfiles</option>';
+    sel.innerHTML = `<option value="">${t('noCargarPerfiles')}</option>`;
   }
 }
 
-const ERRORES_ENTRAR = {
-  pin: 'PIN incorrecto', perfil: 'ese perfil no existe',
-  bloqueado: 'demasiados intentos, espera 15 minutos'
-};
+const ERRORES_ENTRAR = new Proxy({}, { get: (_, k) => ({
+  pin: t('pinIncorrecto'), perfil: t('perfilNoExiste'),
+  bloqueado: idiomaActual() === 'en' ? 'too many attempts, wait 15 minutes' : 'demasiados intentos, espera 15 minutos'
+})[k] });
 
 async function entrarPerfil(perfil, pin) {
   const url = config.url || $('#cfgUrl').value.trim();
-  if (!url || !perfil || !pin) { toast('Elige un perfil y escribe el PIN'); return; }
-  toast('Entrando…', { ms: 0 });
+  if (!url || !perfil || !pin) { toast(t('eligePerfilPin')); return; }
+  toast(t('entrando'), { ms: 0 });
   try {
     const q = new URLSearchParams({ accion: 'entrar', perfil, pin });
     const r = await (await fetchT(url + '?' + q, {}, 20000)).json();
@@ -456,7 +457,7 @@ async function entrarPerfil(perfil, pin) {
     guardarLS(lsDatos('cola'), cola);
     $('#cfgPin').value = '';
     await vaciarCola(true);
-    toast('✅ Hola, ' + esc(nombrePerfil(perfil)) + '. ' + libros.length + ' libros.');
+    toast(t('hola', { nombre: esc(nombrePerfil(perfil)), n: libros.length }));
   } catch (e) {
     config = configGuardada();
     cargarDatos();
@@ -481,18 +482,18 @@ function salirPerfil() {
 function sesionCaducada() {
   if (!conectado()) return;
   salirPerfil();
-  toast('🔒 La sesión ha caducado. Vuelve a entrar con tu PIN.', { ms: 6000 });
+  toast(t('sesionCaducada'), { ms: 6000 });
 }
 
 function pintarSync() {
   const el = $('#syncEstado');
   if (!el) return;
   let icono, txt = '', titulo;
-  if (!conectado())          { icono = 'smartphone'; titulo = 'Solo en este móvil, sin perfil'; }
+  if (!conectado())          { icono = 'smartphone'; titulo = t('soloMovil'); }
   else if (enviando)         { icono = 'sync'; titulo = 'Enviando…'; }
   else if (cola.length)      { icono = 'cloud_off'; txt = cola.length; titulo = cola.length + ' cambios pendientes de enviar'; }
   else if (config.error)     { icono = 'warning'; titulo = 'Error: ' + config.error; }
-  else                       { icono = 'cloud_done'; titulo = nombrePerfil(config.perfil) + ': sincronizado con la hoja'; }
+  else                       { icono = 'cloud_done'; titulo = t('sincronizado', { nombre: nombrePerfil(config.perfil) }); }
   el.innerHTML = `<span class="ic">${icono}</span>${txt}`;
   el.title = titulo;
   el.classList.toggle('error', !!(conectado() && config.error));
@@ -528,16 +529,16 @@ function conSubtitulo(titulo, sub) {
   return titulo + '. ' + sub.charAt(0).toUpperCase() + sub.slice(1);
 }
 
-// Preferir ediciones españolas (978-84) si una obra tiene varias
+// Preferir ediciones del idioma elegido si una obra tiene varias
+// (es: 978-84/979-13; en: 978-0/978-1). La lógica pura está en idioma.js.
 function elegirIsbn(lista) {
-  const l = (lista || []).filter(i => i.length === 13);
-  return l.find(i => i.startsWith('97884')) || l[0] || (lista || [])[0] || '';
+  return elegirIsbnPorIdioma(lista, idiomaActual());
 }
 
 async function buscarPorIsbn(isbn) {
   isbn = limpiarIsbn(isbn);
-  if (isbn.length !== 10 && isbn.length !== 13) { toast('Ese ISBN no parece válido'); return; }
-  $('#resultados').innerHTML = '<p class="cargando">Buscando…</p>';
+  if (isbn.length !== 10 && isbn.length !== 13) { toast(t('isbnNoValido')); return; }
+  $('#resultados').innerHTML = `<p class="cargando">${t('buscando')}</p>`;
 
   const [ed, bus] = await Promise.all([
     fetchT(`${OL}/isbn/${isbn}.json`).then(r => r.ok ? r.json() : null).catch(() => null),
@@ -565,14 +566,14 @@ async function buscarPorIsbn(isbn) {
   if (gb.length) { abrirPreview({ ...gb[0], isbn }); return; }
   const bn = await bne(isbn);
   if (bn) { abrirPreview({ ...bn, isbn }); return; }
-  abrirPreview({ isbn }, 'No lo encuentro en ninguna base de datos. Rellénalo a mano.');
+  abrirPreview({ isbn }, t('noEncuentro'));
 }
 
 async function buscarPorTexto(q) {
   q = q.trim();
   if (!q) return;
   const cont = $('#resultados');
-  cont.innerHTML = '<p class="cargando">Buscando…</p>';
+  cont.innerHTML = `<p class="cargando">${t('buscando')}</p>`;
   let lista = [];
   try {
     const d = await (await fetchT(`${OL}/search.json?` + new URLSearchParams({
@@ -607,7 +608,7 @@ async function buscarPorTexto(q) {
 async function bne(isbn) {
   if (!conectado()) return null;
   try {
-    $('#resultados').innerHTML = '<p class="cargando">Buscando en la Biblioteca Nacional…</p>';
+    $('#resultados').innerHTML = `<p class="cargando">${t('buscandoBN')}</p>`;
     const r = await apiGet({ accion: 'bne', isbn }, 30000);
     return r && r.ok && r.libro && r.libro.titulo ? r.libro : null;
   } catch (e) {
@@ -721,8 +722,8 @@ function pararEscaner() {
 // ── NAVEGACIÓN Y MODAL ──────────────────────
 
 const NOMBRES_SECCION = {
-  screenBiblioteca: 'Biblioteca', screenAnadir: 'Añadir', screenSagas: 'Sagas',
-  screenActividad: 'Actividad', screenAjustes: 'Perfil y ajustes'
+  screenBiblioteca: 'biblioteca', screenAnadir: 'anadir', screenSagas: 'sagas',
+  screenActividad: 'actividad', screenAjustes: 'perfilAjustes'
 };
 
 function irA(id) {
@@ -730,7 +731,7 @@ function irA(id) {
   if (id === 'screenActividad') cargarRetosTodos();
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
   document.querySelectorAll('nav.bottom button').forEach(b => b.classList.toggle('active', b.dataset.screen === id));
-  $('#nombreSeccion').textContent = NOMBRES_SECCION[id] || '';
+  $('#nombreSeccion').textContent = NOMBRES_SECCION[id] ? t(NOMBRES_SECCION[id]) : '';
   window.scrollTo(0, 0);
 }
 
@@ -853,14 +854,14 @@ function renderBiblioteca() {
                     String(b.actualizado).localeCompare(String(a.actualizado)));
 
   // Chips con contador
-  const nombres = { todos: 'Todos', leyendo: 'Leyendo', pendiente: 'Por leer', leido: 'Leídos', deseado: 'Deseos', prestado: 'Prestados', valorados: '★ Valorados' };
+  const nombres = { todos: t('todos'), leyendo: t('leyendo'), pendiente: t('porLeer'), leido: t('leidos'), deseado: t('deseos'), prestado: t('prestados'), valorados: t('valorados') };
   $('#chips').innerHTML = Object.keys(FILTROS).map(k =>
     `<button data-filtro="${k}" class="${k === filtro ? 'active' : ''}">${nombres[k]}<span class="n">${libros.filter(FILTROS[k]).length}</span></button>`).join('');
 
   // Dentro de "Valorados": una fila solo con estrellas para quedarse con una puntuación
   $('#chipsEstrellas').hidden = filtro !== 'valorados';
   $('#chipsEstrellas').innerHTML = filtro !== 'valorados' ? '' : [5, 4, 3, 2, 1].map(n =>
-    `<button data-estrellas="${n}" class="${n === filtroEstrellas ? 'active' : ''}" aria-label="${n === 1 ? '1 estrella' : n + ' estrellas'}" aria-pressed="${n === filtroEstrellas}">
+    `<button data-estrellas="${n}" class="${n === filtroEstrellas ? 'active' : ''}" aria-label="${n === 1 ? t('estrella') : t('estrellas', { n })}" aria-pressed="${n === filtroEstrellas}">
       <span class="estrellitas">${'★'.repeat(n)}</span><span class="n">${libros.filter(l => l.valoracion === n).length}</span></button>`).join('');
 
   // Resumen: cifras, sagas con huecos y lo que estoy leyendo
@@ -871,10 +872,10 @@ function renderBiblioteca() {
     const leidos = libros.filter(l => l.lectura === 'leido').length;
     const esteAnio = leidosDelAnio(libros, new Date().getFullYear()).length;
     panel += `<div class="metricas">
-      <div class="metrica"><div class="et">Registrados</div><div class="num">${libros.length}</div><div class="sub">en total</div></div>
-      <div class="metrica"><div class="et">En casa</div><div class="num">${tengo}</div><div class="sub">${tengo === 1 ? 'libro' : 'libros'}</div></div>
-      <div class="metrica activa"><div class="et">● Leyendo</div><div class="num">${leyendo.length}</div><div class="sub">ahora</div></div>
-      <div class="metrica"><div class="et">Leídos</div><div class="num">${leidos}</div><div class="sub">${esteAnio} este año</div></div>
+      <div class="metrica"><div class="et">${t('registrados')}</div><div class="num">${libros.length}</div><div class="sub">${t('enTotal')}</div></div>
+      <div class="metrica"><div class="et">${t('enCasa')}</div><div class="num">${tengo}</div><div class="sub">${tengo === 1 ? t('libro') : t('libros')}</div></div>
+      <div class="metrica activa"><div class="et">● ${t('leyendo')}</div><div class="num">${leyendo.length}</div><div class="sub">${t('ahora')}</div></div>
+      <div class="metrica"><div class="et">${t('leidos')}</div><div class="num">${leidos}</div><div class="sub">${t('esteAnio', { n: esteAnio })}</div></div>
     </div>`;
 
     const conHuecos = sagas.map(s => ({ s, p: progresoSaga(s) })).filter(x => x.p.faltanTener > 0);
@@ -884,42 +885,42 @@ function renderBiblioteca() {
       panel += `<button class="alerta-sagas" data-ir="screenSagas" data-filtro-sagas="faltan">
         <span class="cuadro">${ic('bookmark_border')}</span>
         <span class="txt">
-          <strong>${total === 1 ? 'Te falta 1 libro' : 'Te faltan ' + total + ' libros'}</strong>
-          <span class="detalle-alerta">Sagas a medias: ${esc(nombresSagas.slice(0, 2).join(', '))}${nombresSagas.length > 2 ? ' y ' + (nombresSagas.length - 2) + ' más' : ''}</span>
+          <strong>${total === 1 ? t('teFalta1') : t('teFaltan', { n: total })}</strong>
+          <span class="detalle-alerta">${t('sagasAMedias', { nombres: esc(nombresSagas.slice(0, 2).join(', ')) })}${nombresSagas.length > 2 ? t('yMas', { n: nombresSagas.length - 2 }) : ''}</span>
         </span>
         ${ic('arrow_forward')}
       </button>`;
     }
 
     if (leyendo.length && filtro === 'todos' && !q) {
-      panel += `<div class="titulo-seccion"><h2>Leyendo ahora</h2>${leyendo.length > 1 ? `<span>${leyendo.length} libros</span>` : ''}</div>`;
+      panel += `<div class="titulo-seccion"><h2>${t('leyendoAhora')}</h2>${leyendo.length > 1 ? `<span>${leyendo.length} ${t('libros')}</span>` : ''}</div>`;
       panel += leyendo.map(tarjetaLeyendo).join('');
     }
 
     const pausados = libros.filter(l => l.lectura === 'abandonado');
     if (pausados.length && filtro === 'todos' && !q) {
-      panel += `<div class="titulo-seccion"><h2>En pausa</h2><span>${pausados.length === 1 ? '1 libro' : pausados.length + ' libros'}</span></div>`;
+      panel += `<div class="titulo-seccion"><h2>${t('enPausa')}</h2><span>${pausados.length === 1 ? '1 ' + t('libro') : pausados.length + ' ' + t('libros')}</span></div>`;
       panel += pausados.map(tarjetaPausada).join('');
     }
 
     const ediciones = libros.filter(l => l.edicion).sort((a, b) => String(a.titulo).localeCompare(String(b.titulo), 'es'));
     if (ediciones.length && filtro === 'todos' && !q) {
-      panel += `<div class="titulo-seccion"><h2>Ediciones especiales</h2><span>${ediciones.length === 1 ? '1 libro' : ediciones.length + ' libros'}</span></div>`;
+      panel += `<div class="titulo-seccion"><h2>${t('edicionesEspeciales')}</h2><span>${ediciones.length === 1 ? '1 ' + t('libro') : ediciones.length + ' ' + t('libros')}</span></div>`;
       panel += ediciones.map(tarjetaLibro).join('');
     }
   }
   $('#panelResumen').innerHTML = panel;
   $('#panelResumen').hidden = !panel;
-  $('#tituloEstanteria').innerHTML = libros.length ? `<h2>Mi estantería</h2><span>${lista.length} de ${libros.length}</span>` : '';
+  $('#tituloEstanteria').innerHTML = libros.length ? `<h2>${t('miEstanteria')}</h2><span>${t('deTotal', { n: lista.length, total: libros.length })}</span>` : '';
   $('#tituloEstanteria').hidden = !libros.length;
 
   $('#listaLibros').innerHTML = lista.length ? lista.map(tarjetaLibro).join('') :
-    libros.length ? '<p class="vacio">Nada por aquí con ese filtro.</p>' :
+    libros.length ? `<p class="vacio">${t('nadaFiltro')}</p>` :
     `<div class="bienvenida">
        ${ic('auto_stories')}
-       <h2>Tu biblioteca está vacía</h2>
-       <p>Escanea el código de barras de un libro para empezar.</p>
-       <button class="btn" data-ir="screenAnadir">${ic('library_add')}Añadir el primer libro</button>
+       <h2>${t('vaciaTitulo')}</h2>
+       <p>${t('vaciaSub')}</p>
+       <button class="btn" data-ir="screenAnadir">${ic('library_add')}${t('primerLibro')}</button>
      </div>`;
 }
 
@@ -937,7 +938,7 @@ function chipsUbicacion(actual, atributo) {
 }
 
 const ICONOS = { leido: 'check_circle', leyendo: 'auto_stories', tengo: 'menu_book', deseado: 'favorite', falta: 'bookmark_border' };
-const TEXTOS = { leido: 'Leído', leyendo: 'Leyendo', tengo: 'En casa', deseado: 'En deseos', falta: 'Te falta' };
+const TEXTOS = new Proxy({}, { get: (_, k) => ({ leido: t('leido'), leyendo: t('leyendo'), tengo: t('enCasa'), deseado: t('enDeseos'), falta: t('teFalta') })[k] });
 
 // "Harry Potter y la cámara secreta" dentro de la saga Harry Potter → "La cámara secreta"
 function tituloCorto(titulo, saga) {
@@ -954,7 +955,7 @@ function estantesSaga(s, actualId) {
     return `<div class="estante ${f.estado}${actual ? ' actual' : ''}" title="${esc(f.titulo)}">
       ${ic(ICONOS[f.estado], f.estado === 'leido')}
       <span class="t">${f.num !== '' ? esc(f.num) + '. ' : ''}${esc(tituloCorto(f.titulo, s.nombre))}</span>
-      <span class="e">${actual ? 'Este' : TEXTOS[f.estado]}</span>
+      <span class="e">${actual ? t('este') : TEXTOS[f.estado]}</span>
     </div>`;
   }).join('')}</div>`;
 }
@@ -1067,7 +1068,7 @@ function cambiarCampo(id, campo, valor) {
   if (campo === 'isbn') {
     valor = limpiarIsbn(valor);
     if (valor && !isbnValido(valor)) {
-      toast('Ese ISBN no parece válido: revisa los números');
+      toast(t('isbnRevisa'));
       if (modalAbierto) abrirDetalle(id);   // vuelve a poner el que había
       return;
     }
@@ -1094,7 +1095,7 @@ function sumarPaginas(id, n) {
   l.pagina = p;
   guardarCampos(l, ['pagina']);
   if (modalAbierto) abrirDetalle(id);
-  if (l.paginas && p >= l.paginas) toast('¿Terminado? Toca aquí para marcarlo como leído', { ms: 6000, accion: () => cambiarCampo(id, 'lectura', 'leido') });
+  if (l.paginas && p >= l.paginas) toast(t('terminadoToca'), { ms: 6000, accion: () => cambiarCampo(id, 'lectura', 'leido') });
 }
 
 // ── SAGAS ───────────────────────────────────
@@ -1203,7 +1204,7 @@ async function comprobarSaga(l, manual) {
     ocultarToast();
     abrirEditorSaga(propuesta, l);
   } else if (manual) {
-    toast('No he encontrado ninguna saga. Toca aquí para crearla a mano.', {
+    toast(t('noSaga'), {
       ms: 6000, accion: () => abrirEditorSaga({ nombre: '', autor: l.autor, fuente: 'manual', libros: [{ titulo: l.titulo, num: 1, incluir: true }] }, l)
     });
   } else {
@@ -1281,7 +1282,7 @@ function abrirEditorSaga(saga, libro) {
 
     cerrarModal();
     if (libro && libro.saga_id === s.id) setTimeout(() => avisarSaga(libro, false), 300);
-    else toast('Saga guardada');
+    else toast(t('sagaGuardada'));
   };
 }
 
@@ -1522,9 +1523,9 @@ function abrirPreview(d, aviso) {
 
   $('#pvAnadir').onclick = () => {
     const titulo = $('#pvTitulo').value.trim();
-    if (!titulo) { toast('Falta el título'); return; }
+    if (!titulo) { toast(t('faltaTitulo')); return; }
     const isbn = limpiarIsbn($('#pvIsbn').value);
-    if (isbn && !isbnValido(isbn)) { toast('Ese ISBN no parece válido: revisa los números'); return; }
+    if (isbn && !isbnValido(isbn)) { toast(t('isbnRevisa')); return; }
     const lectura = $('#pvLectura .active').dataset.valor;
     const l = normalizarLibro({
       ...d, id: uid(), isbn, titulo, autor: $('#pvAutor').value.trim(),
@@ -1693,9 +1694,9 @@ function elegirFotoLomo(id) {
       const vieja = fotosURL.get(claveFoto(id));
       if (vieja) URL.revokeObjectURL(vieja);
       fotosURL.delete(claveFoto(id));
-      toast('📷 Foto del lomo guardada');
+      toast(t('fotoGuardada'));
       renderActividad();
-    } catch (e) { toast('No se pudo guardar la foto'); }
+    } catch (e) { toast(t('fotoNoGuardada')); }
     abrirDetalle(id);
   };
   entrada.click();
@@ -1820,7 +1821,7 @@ function agruparEstanterias(baldas) {
 }
 
 // La balda se muestra por su número ("Balda 3"); lo que no tiene ese formato, tal cual
-const etiquetaBalda = nombre => { const p = partirUbicacion(nombre); return p ? `Balda ${p.balda}` : nombre; };
+const etiquetaBalda = nombre => { const p = partirUbicacion(nombre); return p ? t('balda', { n: p.balda }) : (nombre === 'Sin ubicación' ? t('sinUbicacion') : nombre); };
 
 // Lomos ordenados por el usuario. Arrastrar dentro de una balda cambia el orden (solo aquí);
 // soltarlo en otra balda cambia su ubicación de verdad, que sí se sincroniza.
@@ -1914,17 +1915,17 @@ function renderActividad() {
   const baldas = estantes(libros, nombresBaldas())
     .map(s => ({ ...s, libros: ordenarBalda(s.libros, orden[s.nombre]) }));
   const prestados = libros.filter(l => l.tengo && l.prestado_a).length;
-  const nombre = config.perfil ? nombrePerfil(config.perfil) : 'Tu biblioteca';
+  const nombre = config.perfil ? nombrePerfil(config.perfil) : t('tuBiblioteca');
 
   let cuerpoReto;
   if (meta) {
     const r = ritmo(delAnio, meta, hoy);
-    cuerpoReto = `<div class="reto-cab"><h3>Mi reto de ${anio}</h3><span>${delAnio} de ${meta} libros</span></div>
+    cuerpoReto = `<div class="reto-cab"><h3>${t('miReto', { anio })}</h3><span>${t('deMeta', { n: delAnio, meta })}</span></div>
       <div class="barra${r.cumplido ? ' completa' : ''}"><div style="width:${Math.min(100, Math.round(delAnio / meta * 100))}%"></div></div>
       <p class="sub">${esc(textoRitmo(r))}</p>`;
   } else {
-    cuerpoReto = `<div class="reto-cab"><h3>Mi reto de ${anio}</h3></div>
-      <p class="sub">¿Cuántos libros quieres leer este año? Llevas ${delAnio}.</p>`;
+    cuerpoReto = `<div class="reto-cab"><h3>${t('miReto', { anio })}</h3></div>
+      <p class="sub">${t('cuantosAnio', { n: delAnio })}</p>`;
   }
 
   $('#panelActividad').innerHTML = `
@@ -1932,36 +1933,36 @@ function renderActividad() {
       <div class="avatar grande">${config.perfil ? esc(nombre[0]) : ic('person')}</div>
       <div>
         <h2>${esc(nombre)}</h2>
-        <p class="sub">${leidosTotal === 1 ? '1 libro leído' : leidosTotal + ' libros leídos'} · ${enCasa} en casa</p>
+        <p class="sub">${leidosTotal === 1 ? t('libroLeido') : t('librosLeidos', { n: leidosTotal })} · ${enCasa} ${t('enCasa').toLowerCase()}</p>
       </div>
     </div>
 
     <section class="reto">
       ${cuerpoReto}
-      <button class="btn-borde" id="retoBoton" aria-expanded="false">${meta ? 'Cambiar meta' : 'Elegir meta'}</button>
+      <button class="btn-borde" id="retoBoton" aria-expanded="false">${meta ? t('cambiarMeta') : t('elegirMeta')}</button>
       <div class="selector-meta" id="retoSelector" hidden>
         <div class="grande">
-          <button id="retoMenos" aria-label="Un libro menos">−</button>
+          <button id="retoMenos" aria-label="${t('unLibroMenos')}">−</button>
           <output id="retoValor">${meta || 12}</output>
-          <button id="retoMas" aria-label="Un libro más">+</button>
+          <button id="retoMas" aria-label="${t('unLibroMas')}">+</button>
         </div>
-        <input type="range" id="retoRango" min="1" max="100" value="${meta || 12}" aria-label="Libros que quieres leer en ${anio}">
+        <input type="range" id="retoRango" min="1" max="100" value="${meta || 12}" aria-label="${t('librosAnioAria', { anio })}">
         <div class="marcas"><span>1</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
-        <button class="btn" id="retoGuardar">Guardar meta</button>
+        <button class="btn" id="retoGuardar">${t('guardarMeta')}</button>
       </div>
     </section>
 
     <section class="bloque-act" id="retosTodos" hidden></section>
 
     <div class="cifras-act">
-      <div class="cifra-act"><small>Páginas leídas</small><b>${paginasDelAnio(libros, anio).toLocaleString('es-ES')}</b><span>en ${anio}</span></div>
-      <div class="cifra-act"><small>Este año</small><b>${delAnio}</b><span>${delAnio === 1 ? 'libro leído' : 'libros leídos'}</span></div>
-      <div class="cifra-act"><small>Autor más leído</small><b>${autor ? esc(autor.autor) : '—'}</b><span>${autor ? (autor.n === 1 ? '1 libro' : autor.n + ' libros') : 'aún ninguno'}</span></div>
-      <div class="cifra-act"><small>Sagas completas</small><b>${completas} de ${sagas.length}</b><span>con todos los tomos</span></div>
+      <div class="cifra-act"><small>${t('paginasLeidas')}</small><b>${paginasDelAnio(libros, anio).toLocaleString(idiomaActual() === 'en' ? 'en-GB' : 'es-ES')}</b><span>${t('enAnio', { anio })}</span></div>
+      <div class="cifra-act"><small>${t('esteAnio', { n: '' }).trim()}</small><b>${delAnio}</b><span>${delAnio === 1 ? t('libroLeido').replace('1 ', '') : t('libros')}</span></div>
+      <div class="cifra-act"><small>${t('autorMasLeido')}</small><b>${autor ? esc(autor.autor) : '—'}</b><span>${autor ? (autor.n === 1 ? '1 ' + t('libro') : autor.n + ' ' + t('libros')) : t('aunNinguno')}</span></div>
+      <div class="cifra-act"><small>${t('sagasCompletas')}</small><b>${t('deSagas', { n: completas, total: sagas.length })}</b><span>${t('conTodosTomos')}</span></div>
     </div>
 
     <section class="bloque-act">
-      <div class="titulo-seccion"><h2>Libros por mes</h2><span>${anio}</span></div>
+      <div class="titulo-seccion"><h2>${t('librosPorMes')}</h2><span>${anio}</span></div>
       <div class="grafico" role="img" aria-label="Libros terminados cada mes de ${anio}: ${meses.join(', ')}">
         ${meses.map((n, i) => `<div class="mes${i > hoy.getMonth() ? ' futuro' : ''}${i === hoy.getMonth() ? ' actual' : ''}">
           <span class="n">${n || ''}</span><i style="height:${Math.round(n / maxMes * 100)}%"></i><span class="m">${MESES_CORTOS[i]}</span>
@@ -1970,8 +1971,8 @@ function renderActividad() {
     </section>
 
     <section class="bloque-act">
-      <div class="titulo-seccion"><h2>Dónde están tus libros</h2><span>${enCasa} en casa</span></div>
-      ${baldas.length ? `<div class="reordenar-cab"><button class="btn-link" data-reordenar>${reordenandoBaldas ? 'Listo' : 'Reordenar'}</button></div>` : ''}
+      <div class="titulo-seccion"><h2>${t('dondeEstan')}</h2><span>${enCasa} ${t('enCasa').toLowerCase()}</span></div>
+      ${baldas.length ? `<div class="reordenar-cab"><button class="btn-link" data-reordenar>${reordenandoBaldas ? t('listo') : t('reordenar')}</button></div>` : ''}
       ${baldas.length || prestados ? `<div class="baldas-act${reordenandoBaldas ? ' reordenando' : ''}">
         ${agruparEstanterias(baldas).map(g => `<section class="estanteria-act" style="--color:${g.color}">
           ${g.nombre ? `<h3 class="estanteria-nombre">${esc(g.nombre)}</h3>` : ''}
@@ -1981,8 +1982,8 @@ function renderActividad() {
             <div class="tabla"></div>
           </div>`).join('')}
         </section>`).join('')}
-        ${prestados ? `<p class="sub">Prestados fuera: ${prestados}</p>` : ''}
-      </div>` : '<p class="sub">Cuando añadas libros con su balda, aquí verás cómo se reparten.</p>'}
+        ${prestados ? `<p class="sub">${t('prestadosFuera', { n: prestados })}</p>` : ''}
+      </div>` : `<p class="sub">${t('baldasVacio')}</p>`}
     </section>`;
 
   const boton = $('#retoBoton'), selector = $('#retoSelector'), rango = $('#retoRango'), valor = $('#retoValor');
@@ -1994,7 +1995,7 @@ function renderActividad() {
   $('#retoGuardar').onclick = () => {
     const nueva = Number(rango.value);
     guardarMeta(anio, nueva);
-    toast('🎯 Tu meta de ' + anio + ': ' + nueva + (nueva === 1 ? ' libro' : ' libros'));
+    toast(t('metaToast', { anio, n: nueva, libros: nueva === 1 ? t('libro') : t('libros') }));
   };
   pintarRetosTodos();
   pintarFotosLomos();
@@ -2039,9 +2040,9 @@ async function importar(fichero) {
       vaciarCola();
     }
     renderTodo();
-    toast('✅ Copia importada: ' + d.libros.length + ' libros');
+    toast(t('copiaImportada', { n: d.libros.length }));
   } catch (e) {
-    toast('❌ No se pudo importar: ' + esc(e.message), { ms: 5000 });
+    toast(t('noImportar', { error: esc(e.message) }), { ms: 5000 });
   }
 }
 
@@ -2119,6 +2120,16 @@ function engancharEventos() {
     $('#panelBuscar').hidden = b.dataset.pestana !== 'buscar';
     if (b.dataset.pestana !== 'escanear') pararEscaner();
   };
+  $('#selectorIdioma').onclick = e => {
+    const b = e.target.closest('[data-idioma]');
+    if (!b) return;
+    guardarLS(LS.idioma, b.dataset.idioma);
+    aplicarIdioma(b.dataset.idioma);
+    renderTodo();
+    renderAjustes();
+    const activa = document.querySelector('.screen.active');
+    if (activa && NOMBRES_SECCION[activa.id]) $('#nombreSeccion').textContent = t(NOMBRES_SECCION[activa.id]);
+  };
   $('#selectorTema').onclick = e => {
     const b = e.target.closest('[data-tema]');
     if (!b) return;
@@ -2132,9 +2143,9 @@ function engancharEventos() {
   $('#formPerfil').onsubmit = e => { e.preventDefault(); entrarPerfil($('#cfgPerfil').value, $('#cfgPin').value.trim()); };
   $('#cfgUrl').onchange = cargarPerfiles;
   $('#cfgVisible').onchange = e => cambiarVisible(e.target.checked);
-  $('#btnSincronizar').onclick = async () => { toast('Sincronizando…', { ms: 0 }); await descargar(true); toast(config.error ? '⚠️ ' + esc(config.error) : '☁️ Al día'); };
+  $('#btnSincronizar').onclick = async () => { toast(t('sincronizando'), { ms: 0 }); await descargar(true); toast(config.error ? '⚠️ ' + esc(config.error) : t('alDia')); };
   $('#btnSalir').onclick = () => {
-    if (cola.length && !confirm('Hay ' + cola.length + ' cambios sin enviar a la hoja. Se enviarán cuando vuelvas a entrar. ¿Salir?')) return;
+    if (cola.length && !confirm(t('cambiosSinEnviar', { n: cola.length }))) return;
     salirPerfil();
   };
   $('#btnExportar').onclick = exportar;
@@ -2191,10 +2202,10 @@ function engancharEventos() {
       crearDesdeSaga($('#modalHoja').dataset.saga, Number(ds.crearDeSaga), ds.tengo === 'true');
     }
     else if (ds.borrarLibro) {
-      if (confirm('¿Borrar este libro de tu biblioteca?')) { borrarLibroYSaga(ds.borrarLibro); cerrarModal(); }
+      if (confirm(t('borrarLibro'))) { borrarLibroYSaga(ds.borrarLibro); cerrarModal(); }
     }
     else if (ds.borrarSaga) {
-      if (confirm('¿Borrar la saga? Los libros se quedan, solo se desvinculan.')) { borrarSaga(ds.borrarSaga); cerrarModal(); }
+      if (confirm(t('borrarSaga'))) { borrarSaga(ds.borrarSaga); cerrarModal(); }
     }
   });
 
@@ -2216,6 +2227,7 @@ document.addEventListener('DOMContentLoaded', () => {
   iniciarCielo($('#cielo'));
   cargarLocal();
   engancharEventos();
+  aplicarIdioma(leerLS(LS.idioma, 'es'));
   aplicarTema(leerLS(LS.tema, 'noche'));
   renderTodo();
   renderAjustes();

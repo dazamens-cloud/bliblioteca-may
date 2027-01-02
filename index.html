@@ -35,11 +35,11 @@
   <header class="top">
     <div class="logo" aria-hidden="true"><span class="ic">menu_book</span></div>
     <div class="marca">
-      <h1>Mi Biblioteca</h1>
+      <h1 data-i18n="app">Mi Biblioteca</h1>
       <div class="seccion" id="nombreSeccion">Biblioteca</div>
     </div>
     <button id="syncEstado" class="sync" data-ir="screenAjustes"></button>
-    <button id="avatar" class="avatar" data-ir="screenAjustes" aria-label="Perfil y ajustes"></button>
+    <button id="avatar" class="avatar" data-ir="screenAjustes" data-i18n-aria="perfilAjustes" aria-label="Perfil y ajustes"></button>
   </header>
 
   <main>
@@ -50,7 +50,7 @@
       <div id="chipsEstrellas" class="chips filtro-estrellas" hidden></div>
       <div class="buscador">
         <span class="ic">search</span>
-        <input id="buscador" type="search" placeholder="Buscar por título, autor, saga o balda" autocomplete="off">
+        <input id="buscador" type="search" data-i18n-ph="buscarPh" placeholder="Buscar por título, autor, saga o balda" autocomplete="off">
       </div>
       <div id="tituloEstanteria" class="titulo-seccion"></div>
       <div id="listaLibros" class="lista"></div>
@@ -59,30 +59,30 @@
     <!-- AÑADIR -->
     <section id="screenAnadir" class="screen">
       <div class="pestanas" id="pestanasAnadir">
-        <button data-pestana="escanear" class="active" aria-pressed="true"><span class="ic">barcode_scanner</span>Escanear</button>
-        <button data-pestana="buscar" aria-pressed="false"><span class="ic">search</span>Buscar</button>
-        <button id="btnManual" type="button"><span class="ic">edit_note</span>A mano</button>
+        <button data-pestana="escanear" class="active" aria-pressed="true"><span class="ic">barcode_scanner</span><span data-i18n="escanear">Escanear</span></button>
+        <button data-pestana="buscar" aria-pressed="false"><span class="ic">search</span><span data-i18n="buscar">Buscar</span></button>
+        <button id="btnManual" type="button"><span class="ic">edit_note</span><span data-i18n="aMano">A mano</span></button>
       </div>
 
       <div id="panelEscanear" class="panel-anadir">
-        <button id="btnEscanear" class="btn grande"><span class="ic">barcode_scanner</span>Escanear código de barras</button>
+        <button id="btnEscanear" class="btn grande"><span class="ic">barcode_scanner</span><span data-i18n="escanearCodigo">Escanear código de barras</span></button>
         <div id="escaner" class="escaner" hidden>
           <video id="video" playsinline muted></video>
           <div class="marco"><i></i><i></i><i></i><i></i><div class="laser"></div></div>
-          <div class="pista">Apunta al código de barras del libro</div>
-          <button id="btnPararEscaner" class="btn">Cancelar</button>
+          <div class="pista" data-i18n="apuntaCodigo">Apunta al código de barras del libro</div>
+          <button id="btnPararEscaner" class="btn" data-i18n="cancelar">Cancelar</button>
         </div>
-        <p class="sub">En el PC, o si no tienes cámara, usa «Buscar» y escribe el ISBN.</p>
+        <p class="sub" data-i18n="pistaPc">En el PC, o si no tienes cámara, usa «Buscar» y escribe el ISBN.</p>
       </div>
 
       <div id="panelBuscar" class="panel-anadir" hidden>
         <form id="formIsbn" class="buscar">
           <input id="inputIsbn" inputmode="numeric" placeholder="ISBN (ej. 97884…)" autocomplete="off" aria-label="ISBN">
-          <button class="btn secundario">Buscar</button>
+          <button class="btn secundario" data-i18n="buscar">Buscar</button>
         </form>
         <form id="formTexto" class="buscar">
-          <input id="inputTexto" type="search" placeholder="Título o autor" autocomplete="off" aria-label="Título o autor">
-          <button class="btn secundario">Buscar</button>
+          <input id="inputTexto" type="search" data-i18n-ph="tituloOAutor" data-i18n-aria="tituloOAutor" placeholder="Título o autor" autocomplete="off" aria-label="Título o autor">
+          <button class="btn secundario" data-i18n="buscar">Buscar</button>
         </form>
       </div>
 
@@ -103,61 +103,68 @@
 
     <!-- PERFIL Y AJUSTES (se abre desde el avatar) -->
     <section id="screenAjustes" class="screen">
-      <h2>Aspecto</h2>
+      <h2 data-i18n="aspecto">Aspecto</h2>
       <div class="segmentado" id="selectorTema" role="group" aria-label="Tema">
-        <button data-tema="noche">Noche</button>
-        <button data-tema="pergamino">Pergamino</button>
-        <button data-tema="auto">Automático</button>
+        <button data-tema="noche" data-i18n="noche">Noche</button>
+        <button data-tema="pergamino" data-i18n="pergamino">Pergamino</button>
+        <button data-tema="auto" data-i18n="automatico">Automático</button>
       </div>
-      <p class="sub">Automático usa noche o pergamino según tenga el móvil el modo oscuro.</p>
+      <p class="sub" data-i18n="aspectoSub">Automático usa noche o pergamino según tenga el móvil el modo oscuro.</p>
 
-      <h2>Perfil</h2>
-      <p class="sub">Cada persona tiene su propia biblioteca y entra con su PIN. Los libros se guardan en la hoja y los ves desde cualquier dispositivo. Sin perfil, se quedan solo en este móvil.</p>
+      <h2 data-i18n="idioma">Idioma</h2>
+      <div class="segmentado" id="selectorIdioma" role="group" aria-label="Idioma">
+        <button data-idioma="es">Español</button>
+        <button data-idioma="en">English</button>
+      </div>
+      <p class="sub" data-i18n="idiomaSub">También manda en las ediciones que se prefieren al buscar: en inglés, las de ISBN 978-0 y 978-1.</p>
+
+      <h2 data-i18n="perfil">Perfil</h2>
+      <p class="sub" data-i18n="perfilSub">Cada persona tiene su propia biblioteca y entra con su PIN. Los libros se guardan en la hoja y los ves desde cualquier dispositivo. Sin perfil, se quedan solo en este móvil.</p>
       <p class="estado-sync" id="infoSync"></p>
 
       <form id="formPerfil" class="tarjeta">
-        <label id="campoUrl">URL de la aplicación web (acaba en /exec)
+        <label id="campoUrl"><span data-i18n="urlWeb">URL de la aplicación web (acaba en /exec)</span>
           <input id="cfgUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
         </label>
-        <label>Perfil
-          <select id="cfgPerfil"><option value="">Elige tu perfil</option></select>
+        <label><span data-i18n="perfil">Perfil</span>
+          <select id="cfgPerfil"><option value="" data-i18n="eligePerfil">Elige tu perfil</option></select>
         </label>
         <label>PIN
           <input id="cfgPin" type="password" inputmode="numeric" autocomplete="off">
         </label>
-        <button class="btn">Entrar</button>
+        <button class="btn" data-i18n="entrar">Entrar</button>
       </form>
 
       <div id="bloqueConectado" hidden>
-        <p class="sub">Estás en la biblioteca de <strong id="perfilActual"></strong>.</p>
+        <p class="sub"><span data-i18n="estasEn">Estás en la biblioteca de</span> <strong id="perfilActual"></strong>.</p>
         <div class="fila-botones">
-          <button id="btnSincronizar" class="btn secundario"><span class="ic">sync</span>Sincronizar</button>
-          <button id="btnSalir" class="btn peligro">Cambiar de perfil</button>
+          <button id="btnSincronizar" class="btn secundario"><span class="ic">sync</span><span data-i18n="sincronizar">Sincronizar</span></button>
+          <button id="btnSalir" class="btn peligro" data-i18n="cambiarPerfil">Cambiar de perfil</button>
         </div>
         <div id="bloqueVisible" hidden>
-          <label class="interruptor"><input type="checkbox" id="cfgVisible" role="switch"><span>Mostrar mi reto a los demás</span></label>
-          <p class="sub">Solo cuántos libros llevas este año y tu meta, en Actividad de los demás perfiles.</p>
+          <label class="interruptor"><input type="checkbox" id="cfgVisible" role="switch"><span data-i18n="mostrarReto">Mostrar mi reto a los demás</span></label>
+          <p class="sub" data-i18n="mostrarRetoSub">Solo cuántos libros llevas este año y tu meta, en Actividad de los demás perfiles.</p>
         </div>
       </div>
 
-      <h2>Copia de seguridad</h2>
-      <p class="sub">Un fichero con todos tus libros y sagas.</p>
+      <h2 data-i18n="copia">Copia de seguridad</h2>
+      <p class="sub" data-i18n="copiaSub">Un fichero con todos tus libros y sagas.</p>
       <div class="fila-botones">
-        <button id="btnExportar" class="btn secundario"><span class="ic">upload</span>Exportar</button>
-        <label class="btn secundario"><span class="ic">download</span>Importar
+        <button id="btnExportar" class="btn secundario"><span class="ic">upload</span><span data-i18n="exportar">Exportar</span></button>
+        <label class="btn secundario"><span class="ic">download</span><span data-i18n="importar">Importar</span>
           <input id="inputImportar" type="file" accept="application/json,.json" hidden>
         </label>
       </div>
 
-      <p class="creditos">Datos de libros: Open Library y Wikidata.</p>
+      <p class="creditos" data-i18n="creditos">Datos de libros: Open Library y Wikidata.</p>
     </section>
   </main>
 
   <nav class="bottom">
-    <button data-screen="screenBiblioteca" class="active"><span class="ic">auto_stories</span>Biblioteca</button>
-    <button data-screen="screenSagas"><span class="ic">collections_bookmark</span>Sagas</button>
-    <button data-screen="screenAnadir" class="central" aria-label="Añadir libro"><span class="circulo"><span class="ic">add</span></span></button>
-    <button data-screen="screenActividad"><span class="ic">insights</span>Actividad</button>
+    <button data-screen="screenBiblioteca" class="active"><span class="ic">auto_stories</span><span data-i18n="biblioteca">Biblioteca</span></button>
+    <button data-screen="screenSagas"><span class="ic">collections_bookmark</span><span data-i18n="sagas">Sagas</span></button>
+    <button data-screen="screenAnadir" class="central" data-i18n-aria="anadirLibro" aria-label="Añadir libro"><span class="circulo"><span class="ic">add</span></span></button>
+    <button data-screen="screenActividad"><span class="ic">insights</span><span data-i18n="actividad">Actividad</span></button>
   </nav>
 
   <div id="modal" class="modal" hidden>
@@ -166,6 +173,7 @@
 
   <div id="toast" class="toast" role="status"></div>
 
+  <script src="idioma.js"></script>
   <script src="cielo.js"></script>
   <script src="sagas.js"></script>
   <script src="actividad.js"></script>

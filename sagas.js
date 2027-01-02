@@ -128,7 +128,8 @@ async function wdApi(params) {
 }
 
 async function wdBuscar(texto) {
-  const d = await wdApi({ action: 'wbsearchentities', search: texto, language: 'es', uselang: 'es', type: 'item', limit: '7' });
+  const lang = typeof idiomaActual !== 'undefined' ? idiomaActual() : 'es';
+  const d = await wdApi({ action: 'wbsearchentities', search: texto, language: lang, uselang: lang, type: 'item', limit: '7' });
   return (d.search || []).map(x => x.id);
 }
 
@@ -148,7 +149,8 @@ async function wdEntidades(ids) {
 // Si la etiqueta común está en otra escritura (autores japoneses: "諫山創"), vale más la inglesa
 const wdNombre = e => {
   const l = (e && e.labels) || {};
-  const nombres = ['es', 'mul', 'en'].map(k => (l[k] || {}).value).filter(Boolean);
+  const orden = typeof idiomaActual !== 'undefined' && idiomaActual() === 'en' ? ['en', 'mul', 'es'] : ['es', 'mul', 'en'];
+  const nombres = orden.map(k => (l[k] || {}).value).filter(Boolean);
   return nombres.find(latino) || nombres[0] || '';
 };
 const wdDecl   = (e, p) => ((e && e.claims && e.claims[p]) || []).filter(c => c.mainsnak.snaktype === 'value');
