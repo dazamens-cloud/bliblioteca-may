@@ -216,14 +216,19 @@ const conectado = () => !!(config.url && config.perfil && config.clave);
 // (se guarda en mb_nombres); si no, el id con mayúscula
 let nombres = leerLS(LS.nombres, {});
 const nombrePerfil = id => !id ? '' : nombres[id] || id[0].toUpperCase() + id.slice(1);
-// Solo se guarda el nombre para mostrar del perfil propio, nunca el de otros
+function guardarNombres(nuevos) {
+  nombres = nuevos;
+  guardarLS(LS.nombres, nombres);
+}
+
+// Al entrar/descargar solo se guarda el nombre para mostrar del perfil propio
 function guardarNombrePropio(nombre) {
   nombres = config.perfil && nombre ? { [config.perfil]: nombre } : {};
   guardarLS(LS.nombres, nombres);
 }
 
-// Privacidad: no se piden ni se muestran perfiles ni retos de los demás.
-// Cada usuario solo ve su biblioteca y su reto.
+// Privacidad: no se muestran los retos de los demás; cada usuario solo ve
+// su biblioteca y su reto. La lista de perfiles al entrar se mantiene.
 
 async function apiGet(params, ms = 20000) {
   const q = new URLSearchParams({ ...params, perfil: config.perfil, clave: config.clave });
@@ -342,16 +347,32 @@ function combinar(a, b) {
 
 // ── PERFILES ────────────────────────────────
 
-// Mismo mensaje si falla el nombre o el PIN: no se revela qué perfiles existen
+async function cargarPerfiles() {
+  const sel = $('#cfgPerfil');
+  const url = config.url || $('#cfgUrl').value.trim();
+  if (!url || conectado()) return;
+  sel.innerHTML = '<option value="">Cargando…</option>';
+  try {
+    const r = await (await fetchT(url + '?accion=perfiles', {}, 20000)).json();
+    if (!r.ok) throw new Error(r.error);
+    if (r.nombres) guardarNombres(r.nombres);
+    sel.innerHTML = r.perfiles.length
+      ? `<option value="">${t('eligePerfil')}</option>` +
+        r.perfiles.map(p => `<option value="${esc(p)}">${esc(nombrePerfil(p))}</option>`).join('')
+      : `<option value="">${t('sinPerfiles')}</option>`;
+  } catch (e) {
+    sel.innerHTML = `<option value="">${t('noCargarPerfiles')}</option>`;
+  }
+}
+
 const ERRORES_ENTRAR = new Proxy({}, { get: (_, k) => ({
-  pin: t('perfilPinIncorrecto'), perfil: t('perfilPinIncorrecto'),
+  pin: t('pinIncorrecto'), perfil: t('perfilNoExiste'),
   bloqueado: idiomaActual() === 'en' ? 'too many attempts, wait 15 minutes' : 'demasiados intentos, espera 15 minutos'
 })[k] });
 
-async function entrarPerfil(nombreTecleado, pin) {
-  const perfil = normalizarPerfil(nombreTecleado);
+async function entrarPerfil(perfil, pin) {
   const url = config.url || $('#cfgUrl').value.trim();
-  if (!url || !perfil || !pin) { toast(t('escribePerfilPin')); return; }
+  if (!url || !perfil || !pin) { toast(t('eligePerfilPin')); return; }
   toast(t('entrando'), { ms: 0 });
   try {
     const q = new URLSearchParams({ accion: 'entrar', perfil, pin });
@@ -1937,6 +1958,7 @@ function renderAjustes() {
   $('#bloqueConectado').hidden = !conectado();
   $('#perfilActual').textContent = nombrePerfil(config.perfil);
   pintarAvatar();
+  if (!conectado() && !$('#cfgPerfil').value) cargarPerfiles();
   pintarSync();
 }
 
@@ -2064,6 +2086,7 @@ function engancharEventos() {
   });
 
   $('#formPerfil').onsubmit = e => { e.preventDefault(); entrarPerfil($('#cfgPerfil').value, $('#cfgPin').value.trim()); };
+  $('#cfgUrl').onchange = cargarPerfiles;
   $('#btnSincronizar').onclick = async () => { toast(t('sincronizando'), { ms: 0 }); await descargar(true); toast(config.error ? '⚠️ ' + esc(config.error) : t('alDia')); };
   $('#btnSalir').onclick = () => {
     if (cola.length && !confirm(t('cambiosSinEnviar', { n: cola.length }))) return;
@@ -2152,7 +2175,7 @@ document.addEventListener('DOMContentLoaded', () => {
   aplicarTema(leerLS(LS.tema, 'noche'));
   renderTodo();
   renderAjustes();
-  // Primera vez en este móvil: directo a escribir el perfil
+  // Primera vez en este móvil: directo a elegir perfil
   if (config.url && !conectado() && !libros.length) irA('screenAjustes');
   descargar();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW:', e));

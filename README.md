@@ -98,9 +98,8 @@ Si `URL_SCRIPT` se deja vacía, la URL se pega en Ajustes.
 **Reto anual:** cada perfil elige su meta de libros del año en Actividad. Se guarda en
 la propiedad del script `RETO_{perfil}`; no hay que crearla a mano.
 
-**Privacidad:** nadie ve los perfiles ni los retos de los demás. Para entrar se
-escribe el nombre de perfil y el PIN (no hay lista de perfiles), y en Actividad
-cada uno ve solo su propio reto.
+**Privacidad:** al entrar se elige el perfil de la lista y se escribe el PIN.
+En Actividad nadie ve los retos de los demás: cada uno ve solo su propio reto.
 
 Opcional: propiedad del script `GOOGLE_BOOKS_KEY` con una clave de Google Books
 (gratis). Sin ella, la búsqueda usa solo Open Library, que suele bastar.

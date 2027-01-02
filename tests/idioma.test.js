@@ -29,10 +29,3 @@ test('elegirIsbnPorIdioma sin edición preferida devuelve la primera de 13', () 
   assert.equal(I.elegirIsbnPorIdioma(null, 'en'), '');
 });
 
-test('normalizarPerfil pasa lo tecleado al id del perfil', () => {
-  assert.equal(I.normalizarPerfil('Isabel Bosch'), 'isabelbosch');
-  assert.equal(I.normalizarPerfil('  ÁNA  '), 'ana');
-  assert.equal(I.normalizarPerfil('luis'), 'luis');
-  assert.equal(I.normalizarPerfil(''), '');
-  assert.equal(I.normalizarPerfil(null), '');
-});
